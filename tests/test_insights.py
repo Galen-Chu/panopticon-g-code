@@ -39,11 +39,7 @@ class TestRuleBasedInsights:
 
     def test_deepening_trend(self):
         gen = InsightGenerator(api_key="")
-        pattern = {
-            "emotions": {"curiosity": 5},
-            "behaviors": {},
-            "trends": {"trend": "deepening"}
-        }
+        pattern = {"emotions": {"curiosity": 5}, "behaviors": {}, "trends": {"trend": "deepening"}}
         result = gen._rule_based_insight(pattern)
         assert "deepening" in result["en"].lower() or "growing" in result["en"].lower()
         assert "加深" in result["zh"] or "成長" in result["zh"]
@@ -52,6 +48,7 @@ class TestRuleBasedInsights:
 class TestInsightGenerator:
     def test_generate_returns_structured_result(self, tmp_path, monkeypatch):
         from inner.insights import generator as gen_module
+
         monkeypatch.setattr(gen_module, "INSIGHTS_DIR", tmp_path)
 
         gen = InsightGenerator(api_key="")
@@ -71,6 +68,7 @@ class TestNoDataSkip:
 
     def test_generate_skips_when_no_data(self, tmp_path, monkeypatch):
         from inner.insights import generator as gen_module
+
         monkeypatch.setattr(gen_module, "INSIGHTS_DIR", tmp_path)
 
         gen = InsightGenerator(api_key="")
@@ -82,6 +80,7 @@ class TestNoDataSkip:
 
     def test_no_data_never_reaches_gemini(self, tmp_path, monkeypatch):
         from inner.insights import generator as gen_module
+
         monkeypatch.setattr(gen_module, "INSIGHTS_DIR", tmp_path)
 
         gen = InsightGenerator(api_key="fake-key")

@@ -4,6 +4,7 @@ Inner Axis — Pattern Recognition · 模式偵測
 Analyzes journal entries to identify recurring thoughts, emotions,
 and behavioral patterns over time.
 """
+
 import json
 import re
 from collections import Counter
@@ -12,38 +13,61 @@ from pathlib import Path
 
 # Bilingual emotion keywords for pattern detection
 EMOTION_KEYWORDS = {
-    "anxiety": {"en": ["anxious", "worried", "nervous", "stress", "fear"],
-                "zh": ["焦慮", "擔心", "緊張", "壓力", "恐懼"]},
-    "joy": {"en": ["happy", "joy", "excited", "grateful", "delight"],
-            "zh": ["開心", "快樂", "興奮", "感恩", "喜悅"]},
-    "calm": {"en": ["calm", "peaceful", "relaxed", "still", "quiet"],
-             "zh": ["平靜", "安寧", "放鬆", "安靜"]},
-    "anger": {"en": ["angry", "frustrated", "irritated", "annoyed"],
-              "zh": ["生氣", "沮喪", "煩躁", "惱怒"]},
+    "anxiety": {
+        "en": ["anxious", "worried", "nervous", "stress", "fear"],
+        "zh": ["焦慮", "擔心", "緊張", "壓力", "恐懼"],
+    },
+    "joy": {
+        "en": ["happy", "joy", "excited", "grateful", "delight"],
+        "zh": ["開心", "快樂", "興奮", "感恩", "喜悅"],
+    },
+    "calm": {
+        "en": ["calm", "peaceful", "relaxed", "still", "quiet"],
+        "zh": ["平靜", "安寧", "放鬆", "安靜"],
+    },
+    "anger": {
+        "en": ["angry", "frustrated", "irritated", "annoyed"],
+        "zh": ["生氣", "沮喪", "煩躁", "惱怒"],
+    },
     # "down" removed: substring/boundary matching can't separate it from
     # "download"/"downtime" in technical journals
-    "sadness": {"en": ["sad", "unhappy", "depressed", "lonely", "empty"],
-                "zh": ["難過", "低落", "憂鬱", "孤獨", "空虛"]},
-    "curiosity": {"en": ["curious", "wonder", "explore", "discover", "learn"],
-                  "zh": ["好奇", "想知道", "探索", "發現", "學習"]},
-    "focus": {"en": ["focus", "concentrate", "clear", "productive"],
-              "zh": ["專注", "清晰", "效率", "投入"]},
-    "avoidance": {"en": ["avoid", "procrastinate", "escape", "distract"],
-                  "zh": ["逃避", "拖延", "分心", "迴避"]},
+    "sadness": {
+        "en": ["sad", "unhappy", "depressed", "lonely", "empty"],
+        "zh": ["難過", "低落", "憂鬱", "孤獨", "空虛"],
+    },
+    "curiosity": {
+        "en": ["curious", "wonder", "explore", "discover", "learn"],
+        "zh": ["好奇", "想知道", "探索", "發現", "學習"],
+    },
+    "focus": {
+        "en": ["focus", "concentrate", "clear", "productive"],
+        "zh": ["專注", "清晰", "效率", "投入"],
+    },
+    "avoidance": {
+        "en": ["avoid", "procrastinate", "escape", "distract"],
+        "zh": ["逃避", "拖延", "分心", "迴避"],
+    },
 }
 
 # Common behavior/action patterns
 BEHAVIOR_PATTERNS = {
-    "morning_reflection": {"en": ["morning", "wake", "early"],
-                            "zh": ["早上", "醒來", "清晨"]},
-    "evening_reflection": {"en": ["evening", "night", "before sleep", "end of day"],
-                            "zh": ["晚上", "睡前", "夜裡", "今天結束"]},
-    "work_related": {"en": ["work", "project", "code", "meeting", "deadline"],
-                     "zh": ["工作", "專案", "程式", "會議", "截止"]},
-    "relationship": {"en": ["friend", "family", "partner", "talk", "conversation"],
-                     "zh": ["朋友", "家人", "伴侶", "對話", "聊天"]},
-    "body_awareness": {"en": ["body", "tired", "energy", "breath", "sleep"],
-                        "zh": ["身體", "累", "能量", "呼吸", "睡眠"]},
+    "morning_reflection": {"en": ["morning", "wake", "early"], "zh": ["早上", "醒來", "清晨"]},
+    "evening_reflection": {
+        "en": ["evening", "night", "before sleep", "end of day"],
+        "zh": ["晚上", "睡前", "夜裡", "今天結束"],
+    },
+    "work_related": {
+        "en": ["work", "project", "code", "meeting", "deadline"],
+        "zh": ["工作", "專案", "程式", "會議", "截止"],
+    },
+    "relationship": {
+        "en": ["friend", "family", "partner", "talk", "conversation"],
+        "zh": ["朋友", "家人", "伴侶", "對話", "聊天"],
+    },
+    "body_awareness": {
+        "en": ["body", "tired", "energy", "breath", "sleep"],
+        "zh": ["身體", "累", "能量", "呼吸", "睡眠"],
+    },
 }
 
 
@@ -117,11 +141,47 @@ class PatternAnalyzer:
         all_text = " ".join(entry.get("entry", "") for entry in entries)
 
         # Simple word frequency (skip common stop words)
-        stop_words = {"the", "a", "an", "is", "are", "was", "were", "to", "of",
-                      "in", "it", "I", "my", "and", "that", "for", "with", "not",
-                      "this", "but", "have", "had", "you", "be", "at", "on", "so",
-                      "的", "是", "了", "我", "有", "和", "在", "這", "也", "不", "就"}
-        words = re.findall(r'[a-zA-Z一-鿿]{2,}', all_text.lower())
+        stop_words = {
+            "the",
+            "a",
+            "an",
+            "is",
+            "are",
+            "was",
+            "were",
+            "to",
+            "of",
+            "in",
+            "it",
+            "I",
+            "my",
+            "and",
+            "that",
+            "for",
+            "with",
+            "not",
+            "this",
+            "but",
+            "have",
+            "had",
+            "you",
+            "be",
+            "at",
+            "on",
+            "so",
+            "的",
+            "是",
+            "了",
+            "我",
+            "有",
+            "和",
+            "在",
+            "這",
+            "也",
+            "不",
+            "就",
+        }
+        words = re.findall(r"[a-zA-Z一-鿿]{2,}", all_text.lower())
         meaningful = [w for w in words if w not in stop_words]
         return Counter(meaningful).most_common(top_n)
 
@@ -164,10 +224,12 @@ class PatternAnalyzer:
         top_emotion = list(emotions.keys())[0] if emotions else "unknown"
         top_behavior = list(behaviors.keys())[0] if behaviors else "unknown"
 
-        return (f"Dominant emotion: {top_emotion}, dominant context: {top_behavior}. "
-                f"This combination may reveal a recurring theme in your awareness. "
-                f"主要情緒：{top_emotion}，主要情境：{top_behavior}。"
-                f"這個組合可能揭示了覺察中反覆出現的主題。")
+        return (
+            f"Dominant emotion: {top_emotion}, dominant context: {top_behavior}. "
+            f"This combination may reveal a recurring theme in your awareness. "
+            f"主要情緒：{top_emotion}，主要情境：{top_behavior}。"
+            f"這個組合可能揭示了覺察中反覆出現的主題。"
+        )
 
     def _load_entries(self, days: int) -> list:
         """Load journal entries from the last N days."""
@@ -193,6 +255,7 @@ class PatternAnalyzer:
 
 def main():
     import argparse
+
     parser = argparse.ArgumentParser(description="Panopticon Pattern Analyzer")
     parser.add_argument("--days", type=int, default=30, help="Analyze last N days")
     args = parser.parse_args()

@@ -4,6 +4,7 @@ Outer Axis — Ecosystem Dashboard · 生態儀表板
 Serves a single-page HTML dashboard showing G-Code ecosystem health.
 Reads the latest health report JSON and renders it with D3.js.
 """
+
 import json
 import webbrowser
 from http.server import HTTPServer, SimpleHTTPRequestHandler
@@ -62,6 +63,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
 
 def main():
     import argparse
+
     parser = argparse.ArgumentParser(description="Panopticon Ecosystem Dashboard")
     parser.add_argument("--port", type=int, default=PORT, help=f"Port (default: {PORT})")
     parser.add_argument("--no-browser", action="store_true", help="Don't auto-open browser")

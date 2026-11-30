@@ -1,4 +1,5 @@
 """Tests for the Core correlation engine."""
+
 import json
 from datetime import date, timedelta
 
@@ -22,6 +23,7 @@ def data_dir(tmp_path):
     # Journal entries (dates relative to today)
     def day(offset):
         return (date.today() - timedelta(days=offset)).isoformat()
+
     for d, text in [
         (day(3), "Feeling anxious about work"),
         (day(2), "Happy and curious about learning"),
@@ -40,9 +42,7 @@ def data_dir(tmp_path):
     ]
     for report in reports:
         stamp = report["timestamp"].replace("-", "").replace(":", "")
-        (monitor_dir / f"health_{stamp}.json").write_text(
-            json.dumps(report), encoding="utf-8"
-        )
+        (monitor_dir / f"health_{stamp}.json").write_text(json.dumps(report), encoding="utf-8")
 
     return tmp_path
 
@@ -50,6 +50,7 @@ def data_dir(tmp_path):
 class TestCorrelationEngine:
     def test_insufficient_data(self, tmp_path, monkeypatch):
         from core.feedback import correlator as corr_module
+
         monkeypatch.setattr(corr_module, "DATA_DIR", tmp_path)
 
         engine = CorrelationEngine()
@@ -58,6 +59,7 @@ class TestCorrelationEngine:
 
     def test_full_analysis_with_data(self, data_dir, monkeypatch):
         from core.feedback import correlator as corr_module
+
         monkeypatch.setattr(corr_module, "DATA_DIR", data_dir)
 
         engine = CorrelationEngine()
@@ -79,6 +81,7 @@ class TestCorrelationEngine:
 
     def test_emotions_correlated(self, data_dir, monkeypatch):
         from core.feedback import correlator as corr_module
+
         monkeypatch.setattr(corr_module, "DATA_DIR", data_dir)
 
         engine = CorrelationEngine()
@@ -90,6 +93,7 @@ class TestCorrelationEngine:
 
     def test_recommendations_are_bilingual(self, data_dir, monkeypatch):
         from core.feedback import correlator as corr_module
+
         monkeypatch.setattr(corr_module, "DATA_DIR", data_dir)
 
         engine = CorrelationEngine()

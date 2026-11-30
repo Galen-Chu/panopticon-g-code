@@ -7,6 +7,7 @@ dailies are removed — bounded file count, full history retained.
 Mirrors the vault's compile-monthly philosophy: CI does the mechanical
 merge, humans (or LLMs) do the narrative.
 """
+
 import json
 import sys
 from datetime import UTC, date, datetime, timedelta

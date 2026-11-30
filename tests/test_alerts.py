@@ -1,4 +1,5 @@
 """Tests for the Outer Axis alert system."""
+
 import json
 from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock, patch
@@ -11,14 +12,19 @@ from outer.alerts.alerter import AlertSystem
 @pytest.fixture
 def alerter(tmp_path, monkeypatch):
     from outer.alerts import alerter as alerter_module
+
     monkeypatch.setattr(alerter_module, "DATA_DIR", tmp_path)
     return AlertSystem()
 
 
 def _report(**repo_fields):
     """A one-repo health report; defaults are fully healthy."""
-    repo = {"repo": "test", "status": "healthy", "open_issues": 0,
-            "last_push": datetime.now(UTC).isoformat()}
+    repo = {
+        "repo": "test",
+        "status": "healthy",
+        "open_issues": 0,
+        "last_push": datetime.now(UTC).isoformat(),
+    }
     repo.update(repo_fields)
     return {"repos": [repo]}
 
@@ -110,14 +116,15 @@ class TestTrackingIssue:
     @patch("outer.alerts.alerter.requests")
     def test_first_anomaly_creates_issue(self, mock_requests, tmp_path, monkeypatch):
         from outer.alerts import alerter as module
+
         monkeypatch.setattr(module, "DATA_DIR", tmp_path)
         monkeypatch.setenv("PANOPTICON_ALERT_ISSUES", "1")
         monkeypatch.setenv("GITHUB_TOKEN", "t")
         created = self._resp(201, {"html_url": "http://x/1"})
         mock_requests.request.side_effect = [
-            self._resp(200, []),       # GET open labeled issues → none
-            self._resp(422),           # POST label (already exists is fine)
-            created,                   # POST issue
+            self._resp(200, []),  # GET open labeled issues → none
+            self._resp(422),  # POST label (already exists is fine)
+            created,  # POST issue
         ]
 
         alerts = module.AlertSystem().check_and_alert(_report(status="error"))
@@ -132,6 +139,7 @@ class TestTrackingIssue:
     @patch("outer.alerts.alerter.requests")
     def test_unchanged_anomalies_are_silent(self, mock_requests, tmp_path, monkeypatch):
         from outer.alerts import alerter as module
+
         monkeypatch.setattr(module, "DATA_DIR", tmp_path)
         monkeypatch.setenv("PANOPTICON_ALERT_ISSUES", "1")
         monkeypatch.setenv("GITHUB_TOKEN", "t")
@@ -146,8 +154,9 @@ class TestTrackingIssue:
         open_issue = {"number": 7, "title": "👁️ Panopticon Ecosystem Status"}
         mock_requests.request.return_value = self._resp(200, [open_issue])
 
-        system.check_and_alert(_report(last_push=(datetime.now(UTC)
-                                                  - timedelta(days=45)).isoformat()))
+        system.check_and_alert(
+            _report(last_push=(datetime.now(UTC) - timedelta(days=45)).isoformat())
+        )
 
         # only the read happened — no writes for an unchanged set
         assert mock_requests.request.call_count == 1
@@ -156,6 +165,7 @@ class TestTrackingIssue:
     @patch("outer.alerts.alerter.requests")
     def test_all_clear_closes_issue(self, mock_requests, tmp_path, monkeypatch):
         from outer.alerts import alerter as module
+
         monkeypatch.setattr(module, "DATA_DIR", tmp_path)
         monkeypatch.setenv("PANOPTICON_ALERT_ISSUES", "1")
         monkeypatch.setenv("GITHUB_TOKEN", "t")
@@ -168,9 +178,9 @@ class TestTrackingIssue:
 
         open_issue = {"number": 7, "title": "👁️ Panopticon Ecosystem Status"}
         mock_requests.request.side_effect = [
-            self._resp(200, [open_issue]),   # GET open labeled issues
-            self._resp(201),                 # POST all-clear comment
-            self._resp(200),                 # PATCH close
+            self._resp(200, [open_issue]),  # GET open labeled issues
+            self._resp(201),  # POST all-clear comment
+            self._resp(200),  # PATCH close
         ]
 
         alerts = system.check_and_alert(_report())  # fully healthy now
@@ -194,10 +204,10 @@ class TestWorkflowFailureReport:
     @patch("outer.alerts.alerter.requests")
     def test_failure_issue_deduped_per_day(self, mock_requests, monkeypatch):
         from outer.alerts import alerter as module
+
         monkeypatch.setenv("GITHUB_TOKEN", "t")
         monkeypatch.setenv("GITHUB_RUN_ID", "123")
-        title = (f"🚨 Panopticon daily cycle failed — "
-                 f"{datetime.now(UTC).strftime('%Y-%m-%d')}")
+        title = f"🚨 Panopticon daily cycle failed — {datetime.now(UTC).strftime('%Y-%m-%d')}"
         mock_requests.get.return_value = self._resp(200, [{"title": title}])
 
         module.report_workflow_failure()
@@ -207,6 +217,7 @@ class TestWorkflowFailureReport:
     @patch("outer.alerts.alerter.requests")
     def test_failure_issue_created_when_new(self, mock_requests, monkeypatch):
         from outer.alerts import alerter as module
+
         monkeypatch.setenv("GITHUB_TOKEN", "t")
         monkeypatch.setenv("GITHUB_RUN_ID", "123")
         mock_requests.get.return_value = self._resp(200, [])

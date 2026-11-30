@@ -1,4 +1,5 @@
 """Tests for the Inner Axis journal module."""
+
 import json
 from datetime import date
 
@@ -29,6 +30,7 @@ class TestGetPrompt:
 class TestSaveAndLoad:
     def test_save_and_load_entry(self, tmp_path, monkeypatch):
         from inner.journal import cli
+
         monkeypatch.setattr(cli, "JOURNAL_DIR", tmp_path)
 
         filepath = save_entry("Test reflection entry", date(2026, 1, 15))
@@ -44,6 +46,7 @@ class TestSaveAndLoad:
 
     def test_load_empty_returns_empty_list(self, tmp_path, monkeypatch):
         from inner.journal import cli
+
         monkeypatch.setattr(cli, "JOURNAL_DIR", tmp_path)
         entries = load_entries(10)
         assert entries == []

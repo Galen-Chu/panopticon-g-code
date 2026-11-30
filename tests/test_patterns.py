@@ -1,4 +1,5 @@
 """Tests for the Inner Axis pattern analyzer."""
+
 import json
 from datetime import date, timedelta
 
@@ -15,12 +16,18 @@ def journal_dir(tmp_path):
     last N days, so hardcoded dates would make the suite rot over time.
     """
     entries = [
-        {"date": (date.today() - timedelta(days=2)).isoformat(),
-         "entry": "Feeling anxious about the deadline. Work stress is high."},
-        {"date": (date.today() - timedelta(days=1)).isoformat(),
-         "entry": "Happy and grateful today. Morning reflection went well."},
-        {"date": date.today().isoformat(),
-         "entry": "Curious about the new project. Learning something exciting."},
+        {
+            "date": (date.today() - timedelta(days=2)).isoformat(),
+            "entry": "Feeling anxious about the deadline. Work stress is high.",
+        },
+        {
+            "date": (date.today() - timedelta(days=1)).isoformat(),
+            "entry": "Happy and grateful today. Morning reflection went well.",
+        },
+        {
+            "date": date.today().isoformat(),
+            "entry": "Curious about the new project. Learning something exciting.",
+        },
     ]
     for entry in entries:
         filepath = tmp_path / f"{entry['date']}.json"
@@ -94,7 +101,8 @@ class TestTrendDetection:
             offset = n - 1 - i  # i=0 is the oldest entry
             d = (date.today() - timedelta(days=offset)).isoformat()
             (directory / f"{d}.json").write_text(
-                json.dumps({"date": d, "entry": "x" * length}), encoding="utf-8")
+                json.dumps({"date": d, "entry": "x" * length}), encoding="utf-8"
+            )
         return directory
 
     def test_deepening_when_entries_get_longer(self, tmp_path):
@@ -120,13 +128,14 @@ class TestKeywordBoundaries:
     def _journal(tmp_path, text):
         d = date.today().isoformat()
         (tmp_path / f"{d}.json").write_text(
-            json.dumps({"date": d, "entry": text}), encoding="utf-8")
+            json.dumps({"date": d, "entry": text}), encoding="utf-8"
+        )
         return tmp_path
 
     def test_no_substring_false_positives(self, tmp_path):
         journal = self._journal(tmp_path, "I enjoy the download and uptime dashboard.")
         result = PatternAnalyzer(journal).analyze(days=30)
-        assert "joy" not in result["emotions"]      # 'enjoy' ≠ joy
+        assert "joy" not in result["emotions"]  # 'enjoy' ≠ joy
         assert "sadness" not in result["emotions"]  # 'down' removed entirely
 
     def test_inflections_still_count(self, tmp_path):

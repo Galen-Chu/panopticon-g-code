@@ -1,4 +1,5 @@
 """Tests for the monthly data rollup."""
+
 import json
 from datetime import date
 
@@ -7,8 +8,7 @@ from outer.monitor.compact import compact_previous_month
 
 def _write_report(directory, name, timestamp):
     path = directory / name
-    path.write_text(json.dumps({"timestamp": timestamp, "total_repos": 10}),
-                    encoding="utf-8")
+    path.write_text(json.dumps({"timestamp": timestamp, "total_repos": 10}), encoding="utf-8")
     return path
 
 
@@ -27,8 +27,8 @@ class TestMonthlyRollup:
         result = compact_previous_month(tmp_path, today=date(2026, 11, 1))
 
         assert result == tmp_path / "monthly_202610.ndjson"
-        assert not oct1.exists() and not oct2.exists()   # dailies removed
-        assert nov1.exists()                             # current month untouched
+        assert not oct1.exists() and not oct2.exists()  # dailies removed
+        assert nov1.exists()  # current month untouched
         lines = result.read_text(encoding="utf-8").splitlines()
         assert len(lines) == 2
         assert json.loads(lines[0])["timestamp"] == "2026-10-01T01:00:00+00:00"  # sorted
@@ -44,11 +44,13 @@ class TestMonthlyRollup:
 
         result = compact_previous_month(tmp_path, today=date(2026, 11, 1))
 
-        timestamps = [json.loads(line)["timestamp"]
-                      for line in result.read_text(encoding="utf-8").splitlines()]
+        timestamps = [
+            json.loads(line)["timestamp"]
+            for line in result.read_text(encoding="utf-8").splitlines()
+        ]
         assert timestamps == sorted(timestamps)
-        assert len(timestamps) == 3            # backfill merged in…
-        assert len(set(timestamps)) == 3       # …duplicates dropped
+        assert len(timestamps) == 3  # backfill merged in…
+        assert len(set(timestamps)) == 3  # …duplicates dropped
 
     def test_noop_when_nothing_to_do(self, tmp_path):
         result = compact_previous_month(tmp_path, today=date(2026, 11, 1))

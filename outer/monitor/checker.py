@@ -5,6 +5,7 @@ Monitors the health of the ecosystem repositories via the GitHub API:
 repository metadata plus CI/CD (workflow run) health.
 Part of the Panopticon G-Code dual-axis awareness system.
 """
+
 import json
 import os
 import time
@@ -27,6 +28,10 @@ G_CODE_REPOS = [
     "program-g-code",
     "skill-g-code",
     "spec-g-code",
+    "sanctuary-g-code",
+    "specimen-g-code",
+    "Health-Inbody-System",
+    "Integration-Signal-Analysis",
     "panopticon-g-code",
     "pms-test-automation-script",
     "TEXT-Message",
@@ -55,8 +60,7 @@ def _api_headers() -> dict:
     """Auth headers when GITHUB_TOKEN is present (raises rate limit 60/h → 1000/h)."""
     token = os.environ.get("GITHUB_TOKEN", "")
     if token:
-        return {"Authorization": f"Bearer {token}",
-                "Accept": "application/vnd.github+json"}
+        return {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
     return {"Accept": "application/vnd.github+json"}
 
 
@@ -82,8 +86,9 @@ def _api_get(url: str, params: dict = None):
         if response.status_code not in RETRYABLE_CODES or attempt == MAX_ATTEMPTS:
             return response
         delay = _retry_delay(response, attempt)
-        print(f"  ⚠ HTTP {response.status_code} — retry {attempt}/{MAX_ATTEMPTS - 1} "
-              f"in {delay:.0f}s")
+        print(
+            f"  ⚠ HTTP {response.status_code} — retry {attempt}/{MAX_ATTEMPTS - 1} in {delay:.0f}s"
+        )
         time.sleep(delay)
     return response
 
@@ -126,17 +131,19 @@ def check_workflow_health(repo_name: str) -> dict:
 
     url = f"https://api.github.com/repos/{GITHUB_USER}/{repo_name}/actions/runs"
     try:
-        response = _api_get(
-            url, params={"per_page": CI_WINDOW_RUNS, "status": "completed"})
+        response = _api_get(url, params={"per_page": CI_WINDOW_RUNS, "status": "completed"})
         if response.status_code != 200:
-            return {"repo": repo_name, "status": "unavailable",
-                    "code": response.status_code}
+            return {"repo": repo_name, "status": "unavailable", "code": response.status_code}
         runs = response.json().get("workflow_runs", [])
         completed = [r for r in runs if r.get("status") == "completed"]
         failures = [r for r in completed if r.get("conclusion") == "failure"]
         last_failure = next(
-            ({"workflow": r.get("name", ""), "created_at": r.get("created_at", "")}
-             for r in failures), None)
+            (
+                {"workflow": r.get("name", ""), "created_at": r.get("created_at", "")}
+                for r in failures
+            ),
+            None,
+        )
         return {
             "repo": repo_name,
             "status": "failing" if len(failures) >= CI_FAILURE_THRESHOLD else "ok",
@@ -179,9 +186,14 @@ def check_all_repos() -> list:
         status_icon = {"healthy": "✓", "not_found": "?", "error": "✗"}.get(result["status"], " ")
         ci = result.get("ci", {})
         ci_icon = {"failing": "⚡", "ok": "·"}.get(ci.get("status", ""), " ")
-        print(f"  [{status_icon}{ci_icon}] {result['repo']}: {result['status']}"
-              + (f" (CI: {ci.get('failed_runs', '?')}/{ci.get('checked_runs', '?')} failed)"
-                 if ci else ""))
+        print(
+            f"  [{status_icon}{ci_icon}] {result['repo']}: {result['status']}"
+            + (
+                f" (CI: {ci.get('failed_runs', '?')}/{ci.get('checked_runs', '?')} failed)"
+                if ci
+                else ""
+            )
+        )
     return results
 
 
@@ -196,8 +208,7 @@ def save_report(results: list) -> Path:
         "total_repos": len(results),
         "healthy": sum(1 for r in results if r["status"] == "healthy"),
         "issues": sum(1 for r in results if r["status"] != "healthy"),
-        "ci_failing": sum(1 for r in results
-                          if r.get("ci", {}).get("status") == "failing"),
+        "ci_failing": sum(1 for r in results if r.get("ci", {}).get("status") == "failing"),
         "repos": results,
     }
 
@@ -221,10 +232,10 @@ def main():
     parser.add_argument("--save", action="store_true", help="Save report to data directory")
     args = parser.parse_args()
 
-    print(f"\n{'='*50}")
+    print(f"\n{'=' * 50}")
     print("  Panopticon Ecosystem Monitor")
     print(f"  {_utcnow().strftime('%Y-%m-%d %H:%M UTC')}")
-    print(f"{'='*50}\n")
+    print(f"{'=' * 50}\n")
 
     if args.repo:
         result = check_repo_health(args.repo)
@@ -236,14 +247,16 @@ def main():
 
     healthy = sum(1 for r in results if r["status"] == "healthy")
     ci_failing = sum(1 for r in results if r.get("ci", {}).get("status") == "failing")
-    print(f"\n  Ecosystem health: {healthy}/{len(results)} repos healthy"
-          + (f", {ci_failing} with failing CI" if ci_failing else ""))
+    print(
+        f"\n  Ecosystem health: {healthy}/{len(results)} repos healthy"
+        + (f", {ci_failing} with failing CI" if ci_failing else "")
+    )
 
     if args.save:
         filepath = save_report(results)
         print(f"  Report saved: {filepath}")
 
-    print(f"\n{'='*50}\n")
+    print(f"\n{'=' * 50}\n")
 
 
 if __name__ == "__main__":

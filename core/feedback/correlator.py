@@ -5,6 +5,7 @@ Correlates inner-axis emotional patterns with outer-axis ecosystem
 health to reveal deeper insights about the relationship between
 personal consciousness and project ecosystem states.
 """
+
 import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -57,7 +58,9 @@ class CorrelationEngine:
         }
 
         # Save
-        filepath = self.insights_dir / f"correlation_{datetime.now(UTC).strftime('%Y%m%d_%H%M%S')}.json"
+        filepath = (
+            self.insights_dir / f"correlation_{datetime.now(UTC).strftime('%Y%m%d_%H%M%S')}.json"
+        )
         filepath.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
 
         return result
@@ -90,8 +93,12 @@ class CorrelationEngine:
                     emotion_on_issues[emotion] = emotion_on_issues.get(emotion, 0) + count
 
         return {
-            "emotions_on_healthy_days": dict(sorted(emotion_on_healthy.items(), key=lambda x: x[1], reverse=True)[:5]),
-            "emotions_on_issue_days": dict(sorted(emotion_on_issues.items(), key=lambda x: x[1], reverse=True)[:5]),
+            "emotions_on_healthy_days": dict(
+                sorted(emotion_on_healthy.items(), key=lambda x: x[1], reverse=True)[:5]
+            ),
+            "emotions_on_issue_days": dict(
+                sorted(emotion_on_issues.items(), key=lambda x: x[1], reverse=True)[:5]
+            ),
         }
 
     def _correlate_behaviors_with_health(self, journal: list, health: list) -> dict:
@@ -121,8 +128,12 @@ class CorrelationEngine:
                     behavior_on_issues[behavior] = behavior_on_issues.get(behavior, 0) + count
 
         return {
-            "behaviors_on_healthy_days": dict(sorted(behavior_on_healthy.items(), key=lambda x: x[1], reverse=True)[:5]),
-            "behaviors_on_issue_days": dict(sorted(behavior_on_issues.items(), key=lambda x: x[1], reverse=True)[:5]),
+            "behaviors_on_healthy_days": dict(
+                sorted(behavior_on_healthy.items(), key=lambda x: x[1], reverse=True)[:5]
+            ),
+            "behaviors_on_issue_days": dict(
+                sorted(behavior_on_issues.items(), key=lambda x: x[1], reverse=True)[:5]
+            ),
         }
 
     def _correlate_timing(self, journal: list, health: list) -> dict:
@@ -162,35 +173,43 @@ class CorrelationEngine:
         top_issue = list(issue_emotions.keys())[:1]
 
         if top_healthy:
-            recs.append({
-                "type": "amplify",
-                "en": f"When ecosystem is healthy, you feel '{top_healthy[0]}'. These conditions are your growth environment — protect them.",
-                "zh": f"當生態系統健康時，你感受到「{top_healthy[0]}」。這些條件是你的成長環境——保護它們。",
-            })
+            recs.append(
+                {
+                    "type": "amplify",
+                    "en": f"When ecosystem is healthy, you feel '{top_healthy[0]}'. These conditions are your growth environment — protect them.",
+                    "zh": f"當生態系統健康時，你感受到「{top_healthy[0]}」。這些條件是你的成長環境——保護它們。",
+                }
+            )
 
         if top_issue and top_issue != top_healthy:
-            recs.append({
-                "type": "observe",
-                "en": f"When ecosystem has issues, '{top_issue[0]}' emerges. This is not a problem to fix — it's a pattern to observe.",
-                "zh": f"當生態系統有問題時，「{top_issue[0]}」會浮現。這不是要修復的問題——是要觀察的模式。",
-            })
+            recs.append(
+                {
+                    "type": "observe",
+                    "en": f"When ecosystem has issues, '{top_issue[0]}' emerges. This is not a problem to fix — it's a pattern to observe.",
+                    "zh": f"當生態系統有問題時，「{top_issue[0]}」會浮現。這不是要修復的問題——是要觀察的模式。",
+                }
+            )
 
         # Check timing
         coverage_healthy = timing.get("coverage_healthy", 0)
 
         if coverage_healthy < 50 and coverage_healthy > 0:
-            recs.append({
-                "type": "consistency",
-                "en": f"You reflect on only {coverage_healthy}% of healthy days. Consider a daily practice to build consistency.",
-                "zh": f"你只在 {coverage_healthy}% 的健康日反思。考慮建立每日練習以增進一致性。",
-            })
+            recs.append(
+                {
+                    "type": "consistency",
+                    "en": f"You reflect on only {coverage_healthy}% of healthy days. Consider a daily practice to build consistency.",
+                    "zh": f"你只在 {coverage_healthy}% 的健康日反思。考慮建立每日練習以增進一致性。",
+                }
+            )
 
         # Always add one meta-recommendation
-        recs.append({
-            "type": "meta",
-            "en": "The Panopticon observes without judgment. Continue watching the patterns — awareness itself is the practice.",
-            "zh": "Panopticon 不帶批判地觀察。持續觀看模式——覺察本身就是練習。",
-        })
+        recs.append(
+            {
+                "type": "meta",
+                "en": "The Panopticon observes without judgment. Continue watching the patterns — awareness itself is the practice.",
+                "zh": "Panopticon 不帶批判地觀察。持續觀看模式——覺察本身就是練習。",
+            }
+        )
 
         return recs
 
@@ -228,6 +247,7 @@ class CorrelationEngine:
 
 def main():
     import argparse
+
     parser = argparse.ArgumentParser(description="Panopticon Correlation Engine")
     parser.add_argument("--days", type=int, default=30, help="Analysis period")
     args = parser.parse_args()

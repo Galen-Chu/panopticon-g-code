@@ -4,6 +4,7 @@ Inner Axis — Self-Reflection Journal · 自我反思日誌
 Daily consciousness observation prompts and entry management.
 Part of the Panopticon G-Code dual-axis awareness system.
 """
+
 import json
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -13,20 +14,28 @@ JOURNAL_DIR = Path(__file__).parent.parent.parent / "data" / "journal"
 
 # Bilingual daily prompts — rotate through the month
 PROMPTS = [
-    {"en": "What pattern did you notice in your thoughts today?",
-     "zh": "今天你注意到自己的思考有什麼模式？"},
-    {"en": "What emotion was most present, and what triggered it?",
-     "zh": "今天最主要的情緒是什麼？什麼觸發了它？"},
-    {"en": "Where did your attention go when it wandered?",
-     "zh": "當注意力遊走時，它去了哪裡？"},
-    {"en": "What did you observe about your reactions today?",
-     "zh": "今天你觀察到自己有什麼反應模式？"},
-    {"en": "What is one thing you see now that you didn't see yesterday?",
-     "zh": "有什麼是你現在看到、但昨天沒看到的？"},
-    {"en": "How did your body feel during moments of stress?",
-     "zh": "在壓力時刻，你的身體有什麼感覺？"},
-    {"en": "What did you avoid observing about yourself today?",
-     "zh": "今天你迴避觀察自己什麼？"},
+    {
+        "en": "What pattern did you notice in your thoughts today?",
+        "zh": "今天你注意到自己的思考有什麼模式？",
+    },
+    {
+        "en": "What emotion was most present, and what triggered it?",
+        "zh": "今天最主要的情緒是什麼？什麼觸發了它？",
+    },
+    {"en": "Where did your attention go when it wandered?", "zh": "當注意力遊走時，它去了哪裡？"},
+    {
+        "en": "What did you observe about your reactions today?",
+        "zh": "今天你觀察到自己有什麼反應模式？",
+    },
+    {
+        "en": "What is one thing you see now that you didn't see yesterday?",
+        "zh": "有什麼是你現在看到、但昨天沒看到的？",
+    },
+    {
+        "en": "How did your body feel during moments of stress?",
+        "zh": "在壓力時刻，你的身體有什麼感覺？",
+    },
+    {"en": "What did you avoid observing about yourself today?", "zh": "今天你迴避觀察自己什麼？"},
 ]
 
 
@@ -87,15 +96,15 @@ def main():
 
     if args.today or not any(vars(args).values()):
         prompt = get_prompt()
-        print(f"\n{'='*50}")
+        print(f"\n{'=' * 50}")
         print("  Panopticon Daily Reflection")
         print(f"  {date.today().isoformat()}")
-        print(f"{'='*50}\n")
+        print(f"{'=' * 50}\n")
         print(f"  {prompt['en']}")
         print(f"  {prompt['zh']}\n")
-        print(f"{'='*50}")
+        print(f"{'=' * 50}")
         print("  Usage: python -m inner.journal.cli --write 'your reflection'")
-        print(f"{'='*50}\n")
+        print(f"{'=' * 50}\n")
 
     elif args.write:
         filepath = save_entry(args.write)

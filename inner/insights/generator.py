@@ -5,6 +5,7 @@ Uses Google Gemini to transform pattern analysis results into
 bilingual, actionable insights. Falls back to rule-based
 insights when the API is unavailable (logged, never silent).
 """
+
 import json
 import os
 import time
@@ -24,9 +25,15 @@ RESPONSE_SCHEMA = {
     "type": "object",
     "properties": {
         "en": {"type": "string", "description": "2-3 sentence insight in English"},
-        "zh": {"type": "string", "description": "2-3 sentence insight in Traditional Chinese (繁體中文)"},
+        "zh": {
+            "type": "string",
+            "description": "2-3 sentence insight in Traditional Chinese (繁體中文)",
+        },
         "suggestion_en": {"type": "string", "description": "One actionable suggestion in English"},
-        "suggestion_zh": {"type": "string", "description": "One actionable suggestion in Traditional Chinese (繁體中文)"},
+        "suggestion_zh": {
+            "type": "string",
+            "description": "One actionable suggestion in Traditional Chinese (繁體中文)",
+        },
     },
     "required": ["en", "zh", "suggestion_en", "suggestion_zh"],
 }
@@ -49,6 +56,7 @@ class InsightGenerator:
             return False
         try:
             from google import genai
+
             self.client = genai.Client(api_key=self.api_key)
             return True
         except ImportError:
@@ -70,8 +78,10 @@ class InsightGenerator:
         timestamp = _utcnow().isoformat()
 
         if pattern_data.get("status") == "no_data":
-            print("  · No journal entries to analyze — skipping insight generation"
-                  " · 無日誌資料，跳過洞察生成")
+            print(
+                "  · No journal entries to analyze — skipping insight generation"
+                " · 無日誌資料，跳過洞察生成"
+            )
             return {
                 "timestamp": timestamp,
                 "source": "skipped",
@@ -115,7 +125,8 @@ class InsightGenerator:
         for attempt in range(1, MAX_ATTEMPTS + 1):
             try:
                 response = self.client.models.generate_content(
-                    model=GEMINI_MODEL, contents=prompt, config=config)
+                    model=GEMINI_MODEL, contents=prompt, config=config
+                )
                 parsed = json.loads(response.text)
                 missing = [k for k in RESPONSE_SCHEMA["required"] if not parsed.get(k)]
                 if missing:
@@ -126,8 +137,10 @@ class InsightGenerator:
                 if code not in RETRYABLE_CODES or attempt == MAX_ATTEMPTS:
                     print(f"  ⚠ Gemini API failed (HTTP {code}) — using rule-based insights")
                     break
-                print(f"  ⚠ Gemini API transient error (HTTP {code}), "
-                      f"retry {attempt}/{MAX_ATTEMPTS - 1} in {BACKOFF_SECONDS}s…")
+                print(
+                    f"  ⚠ Gemini API transient error (HTTP {code}), "
+                    f"retry {attempt}/{MAX_ATTEMPTS - 1} in {BACKOFF_SECONDS}s…"
+                )
                 time.sleep(BACKOFF_SECONDS)
             except (json.JSONDecodeError, ValueError) as e:
                 print(f"  ⚠ Gemini response unparsable ({e}) — using rule-based insights")
@@ -173,31 +186,41 @@ Tone: Rational, technical, grounding. No mystical language.
 
         elif top_emotion == "joy":
             insight_en = f"Joy is your most frequent emotional state, particularly in {top_behavior} contexts. This indicates a healthy engagement pattern."
-            insight_zh = f"喜悅是你最頻繁的情緒狀態，特別是在{top_behavior}情境中。這顯示健康的參與模式。"
+            insight_zh = (
+                f"喜悅是你最頻繁的情緒狀態，特別是在{top_behavior}情境中。這顯示健康的參與模式。"
+            )
             sugg_en = "Note what conditions enable this joy — they are your growth accelerators."
             sugg_zh = "記錄促成這份喜悅的條件——它們是你的成長加速器。"
 
         elif top_emotion == "curiosity":
             insight_en = f"Curiosity drives your observations, especially around {top_behavior}. This is a learning-oriented awareness pattern."
-            insight_zh = f"好奇心驅動你的觀察，特別是在{top_behavior}方面。這是一個學習導向的覺察模式。"
+            insight_zh = (
+                f"好奇心驅動你的觀察，特別是在{top_behavior}方面。這是一個學習導向的覺察模式。"
+            )
             sugg_en = "Channel this curiosity into a specific exploration project this week."
             sugg_zh = "本週將這份好奇心導向一個具體的探索專案。"
 
         elif top_emotion == "avoidance":
             insight_en = f"Avoidance appears frequently in your reflections, often connected to {top_behavior}. This pattern deserves compassionate attention."
-            insight_zh = f"逃避在你的反思中頻繁出現，常與{top_behavior}相關。這個模式值得溫柔的關注。"
+            insight_zh = (
+                f"逃避在你的反思中頻繁出現，常與{top_behavior}相關。這個模式值得溫柔的關注。"
+            )
             sugg_en = "Identify one small step toward the thing you're avoiding — not to overcome, but to observe."
             sugg_zh = "找出一步你可以對正在逃避的事物採取的小行動——不是為了克服，而是為了觀察。"
 
         else:
             insight_en = f"Your awareness shows {top_emotion} as the dominant pattern in {top_behavior} contexts. Continue observing without judgment."
-            insight_zh = f"你的覺察顯示{top_emotion}是{top_behavior}情境中的主導模式。繼續不帶批判地觀察。"
+            insight_zh = (
+                f"你的覺察顯示{top_emotion}是{top_behavior}情境中的主導模式。繼續不帶批判地觀察。"
+            )
             sugg_en = "Write one sentence about what you want to observe more closely tomorrow."
             sugg_zh = "寫一句話描述明天想更仔細觀察什麼。"
 
         # Add trend interpretation
         if trends == "deepening":
-            insight_en += " Your reflections are deepening over time — a sign of growing self-awareness."
+            insight_en += (
+                " Your reflections are deepening over time — a sign of growing self-awareness."
+            )
             insight_zh += " 你的反思隨時間加深——這是自我覺察成長的跡象。"
         elif trends == "simplifying":
             insight_en += " Your reflections are becoming more concise — distilling to essentials."
@@ -213,8 +236,11 @@ Tone: Rational, technical, grounding. No mystical language.
 
 def main():
     import argparse
+
     parser = argparse.ArgumentParser(description="Panopticon AI Insight Generator")
-    parser.add_argument("--analyze", action="store_true", help="Run pattern analysis then generate insight")
+    parser.add_argument(
+        "--analyze", action="store_true", help="Run pattern analysis then generate insight"
+    )
     parser.add_argument("--from-json", type=str, help="Generate insight from a pattern JSON file")
     args = parser.parse_args()
 
@@ -224,6 +250,7 @@ def main():
         pattern_data = json.loads(Path(args.from_json).read_text(encoding="utf-8"))
     elif args.analyze:
         from inner.patterns.analyzer import PatternAnalyzer
+
         journal_dir = Path(__file__).parent.parent.parent / "data" / "journal"
         analyzer = PatternAnalyzer(journal_dir)
         pattern_data = analyzer.analyze()

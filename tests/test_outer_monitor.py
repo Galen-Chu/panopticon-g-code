@@ -1,4 +1,5 @@
 """Tests for the Outer Axis ecosystem monitor."""
+
 from unittest.mock import MagicMock, patch
 
 from outer.monitor.checker import (
@@ -101,9 +102,12 @@ class TestParallelChecks:
     def test_all_repos_checked_in_list_order(self, mock_repo, mock_ci, monkeypatch):
         monkeypatch.setenv("PANOPTICON_REPOS", "repo-a,repo-b,repo-c")
         mock_repo.side_effect = lambda name: {
-            "repo": name, "status": "healthy", "open_issues": 0, "last_push": ""}
-        mock_ci.return_value = {"repo": "?", "status": "ok",
-                                "checked_runs": 3, "failed_runs": 0}
+            "repo": name,
+            "status": "healthy",
+            "open_issues": 0,
+            "last_push": "",
+        }
+        mock_ci.return_value = {"repo": "?", "status": "ok", "checked_runs": 3, "failed_runs": 0}
 
         results = check_all_repos()
 
@@ -116,9 +120,15 @@ class TestParallelChecks:
 class TestWorkflowHealth:
     @staticmethod
     def _runs_response(conclusions):
-        runs = [{"name": "CI", "status": "completed", "conclusion": c,
-                 "created_at": f"2026-11-{i + 1:02d}T00:00:00Z"}
-                for i, c in enumerate(conclusions)]
+        runs = [
+            {
+                "name": "CI",
+                "status": "completed",
+                "conclusion": c,
+                "created_at": f"2026-11-{i + 1:02d}T00:00:00Z",
+            }
+            for i, c in enumerate(conclusions)
+        ]
         resp = MagicMock()
         resp.status_code = 200
         resp.json.return_value = {"workflow_runs": runs}
@@ -127,7 +137,8 @@ class TestWorkflowHealth:
     @patch("outer.monitor.checker.requests")
     def test_failing_ci_detected(self, mock_requests):
         mock_requests.get.return_value = self._runs_response(
-            ["failure", "failure", "success", "success"])
+            ["failure", "failure", "success", "success"]
+        )
         result = check_workflow_health("test-repo")
         assert result["status"] == "failing"
         assert result["checked_runs"] == 4

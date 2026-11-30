@@ -1,4 +1,5 @@
 """Tests for the Outer Axis dashboard server."""
+
 import json
 import threading
 import urllib.request
@@ -12,12 +13,13 @@ from outer.dashboard.server import DashboardHandler
 @pytest.fixture
 def data_dir(tmp_path, monkeypatch):
     from outer.dashboard import server as server_module
+
     monkeypatch.setattr(server_module, "DATA_DIR", tmp_path)
     # two reports; the newer filename must win
-    for name, total in (("health_20260101_000000.json", 5),
-                        ("health_20260102_000000.json", 9)):
+    for name, total in (("health_20260101_000000.json", 5), ("health_20260102_000000.json", 9)):
         (tmp_path / name).write_text(
-            json.dumps({"timestamp": name, "total_repos": total}), encoding="utf-8")
+            json.dumps({"timestamp": name, "total_repos": total}), encoding="utf-8"
+        )
     return tmp_path
 
 
@@ -34,8 +36,9 @@ class TestHealthAPI:
         server, thread = _serve_one()
         port = server.server_address[1]
         try:
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health",
-                                        timeout=5) as response:
+            with urllib.request.urlopen(
+                f"http://127.0.0.1:{port}/api/health", timeout=5
+            ) as response:
                 payload = json.loads(response.read().decode("utf-8"))
         finally:
             thread.join(timeout=5)
@@ -46,8 +49,9 @@ class TestHealthAPI:
         server, thread = _serve_one()
         port = server.server_address[1]
         try:
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health",
-                                        timeout=5) as response:
+            with urllib.request.urlopen(
+                f"http://127.0.0.1:{port}/api/health", timeout=5
+            ) as response:
                 content_type = response.headers["Content-Type"]
         finally:
             thread.join(timeout=5)
@@ -58,12 +62,14 @@ class TestHealthAPI:
 class TestEmptyData:
     def test_reports_error_without_data(self, tmp_path, monkeypatch):
         from outer.dashboard import server as server_module
+
         monkeypatch.setattr(server_module, "DATA_DIR", tmp_path)
         server, thread = _serve_one()
         port = server.server_address[1]
         try:
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health",
-                                        timeout=5) as response:
+            with urllib.request.urlopen(
+                f"http://127.0.0.1:{port}/api/health", timeout=5
+            ) as response:
                 payload = json.loads(response.read().decode("utf-8"))
         finally:
             thread.join(timeout=5)
