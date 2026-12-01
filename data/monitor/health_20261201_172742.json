@@ -1,27 +1,27 @@
 {
-  "timestamp": "2026-11-29T08:49:42.811026+00:00",
-  "total_repos": 10,
-  "healthy": 10,
+  "timestamp": "2026-12-01T17:27:42.413359+00:00",
+  "total_repos": 14,
+  "healthy": 14,
   "issues": 0,
-  "ci_failing": 4,
+  "ci_failing": 7,
   "repos": [
     {
       "repo": "spiritual-g-code",
       "status": "healthy",
       "stars": 1,
-      "open_issues": 1,
-      "last_push": "2026-11-27T08:38:46Z",
+      "open_issues": 0,
+      "last_push": "2026-11-30T04:51:13Z",
       "default_branch": "main",
-      "size_kb": 913,
+      "size_kb": 1040,
       "ci": {
         "repo": "spiritual-g-code",
         "status": "failing",
         "checked_runs": 15,
-        "failed_runs": 4,
+        "failed_runs": 2,
         "threshold": 2,
         "last_failure": {
-          "workflow": "Documentation Check",
-          "created_at": "2026-11-27T08:38:48Z"
+          "workflow": "CI - Tests",
+          "created_at": "2026-11-30T03:56:26Z"
         }
       }
     },
@@ -37,9 +37,12 @@
         "repo": "sync-g-code",
         "status": "ok",
         "checked_runs": 15,
-        "failed_runs": 0,
+        "failed_runs": 1,
         "threshold": 2,
-        "last_failure": null
+        "last_failure": {
+          "workflow": "Daily Spiritual Navigator",
+          "created_at": "2026-12-01T16:14:52Z"
+        }
       }
     },
     {
@@ -47,13 +50,13 @@
       "status": "healthy",
       "stars": 1,
       "open_issues": 0,
-      "last_push": "2026-11-27T08:00:37Z",
+      "last_push": "2026-11-30T04:51:59Z",
       "default_branch": "main",
-      "size_kb": 85,
+      "size_kb": 100,
       "ci": {
         "repo": "psychological-g-code",
         "status": "ok",
-        "checked_runs": 3,
+        "checked_runs": 7,
         "failed_runs": 1,
         "threshold": 2,
         "last_failure": {
@@ -66,14 +69,14 @@
       "repo": "physiological-g-code",
       "status": "healthy",
       "stars": 1,
-      "open_issues": 1,
-      "last_push": "2026-11-27T06:27:56Z",
+      "open_issues": 0,
+      "last_push": "2026-11-30T04:50:53Z",
       "default_branch": "main",
-      "size_kb": 191,
+      "size_kb": 207,
       "ci": {
         "repo": "physiological-g-code",
         "status": "ok",
-        "checked_runs": 1,
+        "checked_runs": 5,
         "failed_runs": 0,
         "threshold": 2,
         "last_failure": null
@@ -101,13 +104,13 @@
       "status": "healthy",
       "stars": 1,
       "open_issues": 0,
-      "last_push": "2026-11-27T06:32:27Z",
+      "last_push": "2026-11-30T01:26:32Z",
       "default_branch": "main",
-      "size_kb": 49,
+      "size_kb": 54,
       "ci": {
         "repo": "skill-g-code",
         "status": "ok",
-        "checked_runs": 1,
+        "checked_runs": 2,
         "failed_runs": 0,
         "threshold": 2,
         "last_failure": null
@@ -118,13 +121,13 @@
       "status": "healthy",
       "stars": 1,
       "open_issues": 0,
-      "last_push": "2026-11-27T07:55:38Z",
+      "last_push": "2026-11-30T01:27:59Z",
       "default_branch": "main",
-      "size_kb": 42,
+      "size_kb": 44,
       "ci": {
         "repo": "spec-g-code",
         "status": "failing",
-        "checked_runs": 8,
+        "checked_runs": 9,
         "failed_runs": 2,
         "threshold": 2,
         "last_failure": {
@@ -134,13 +137,93 @@
       }
     },
     {
+      "repo": "sanctuary-g-code",
+      "status": "healthy",
+      "stars": 1,
+      "open_issues": 0,
+      "last_push": "2026-11-30T05:16:39Z",
+      "default_branch": "main",
+      "size_kb": 177,
+      "ci": {
+        "repo": "sanctuary-g-code",
+        "status": "failing",
+        "checked_runs": 15,
+        "failed_runs": 2,
+        "threshold": 2,
+        "last_failure": {
+          "workflow": "tests",
+          "created_at": "2026-11-30T04:51:11Z"
+        }
+      }
+    },
+    {
+      "repo": "specimen-g-code",
+      "status": "healthy",
+      "stars": 1,
+      "open_issues": 0,
+      "last_push": "2026-11-30T00:44:12Z",
+      "default_branch": "main",
+      "size_kb": 660,
+      "ci": {
+        "repo": "specimen-g-code",
+        "status": "failing",
+        "checked_runs": 15,
+        "failed_runs": 6,
+        "threshold": 2,
+        "last_failure": {
+          "workflow": "tests",
+          "created_at": "2026-11-27T09:10:27Z"
+        }
+      }
+    },
+    {
+      "repo": "Health-Inbody-System",
+      "status": "healthy",
+      "stars": 0,
+      "open_issues": 0,
+      "last_push": "2026-12-01T09:56:24Z",
+      "default_branch": "main",
+      "size_kb": 398,
+      "ci": {
+        "repo": "Health-Inbody-System",
+        "status": "ok",
+        "checked_runs": 15,
+        "failed_runs": 1,
+        "threshold": 2,
+        "last_failure": {
+          "workflow": "CI",
+          "created_at": "2026-11-26T01:52:59Z"
+        }
+      }
+    },
+    {
+      "repo": "Integration-Signal-Analysis",
+      "status": "healthy",
+      "stars": 0,
+      "open_issues": 1,
+      "last_push": "2026-11-26T02:24:05Z",
+      "default_branch": "main",
+      "size_kb": 1930,
+      "ci": {
+        "repo": "Integration-Signal-Analysis",
+        "status": "failing",
+        "checked_runs": 15,
+        "failed_runs": 2,
+        "threshold": 2,
+        "last_failure": {
+          "workflow": "Pages",
+          "created_at": "2026-11-26T00:47:10Z"
+        }
+      }
+    },
+    {
       "repo": "panopticon-g-code",
       "status": "healthy",
       "stars": 1,
-      "open_issues": 12,
-      "last_push": "2026-11-28T08:56:53Z",
+      "open_issues": 1,
+      "last_push": "2026-11-30T09:55:00Z",
       "default_branch": "main",
-      "size_kb": 114,
+      "size_kb": 122,
       "ci": {
         "repo": "panopticon-g-code",
         "status": "ok",
