@@ -5,7 +5,7 @@
       "repo": "pms-test-automation-script",
       "level": "warning",
       "first_seen": "2026-11-18T08:36:08.864103+00:00",
-      "last_seen": "2026-12-01T17:27:42.526875+00:00",
+      "last_seen": "2026-12-02T22:47:49.940572+00:00",
       "message_en": "Failing CI: 9/15 recent runs failed in pms-test-automation-script",
       "message_zh": "CI 失敗：pms-test-automation-script 近期 15 次執行中 9 次失敗"
     },
@@ -14,7 +14,7 @@
       "repo": "spec-g-code",
       "level": "warning",
       "first_seen": "2026-11-25T09:53:55.607269+00:00",
-      "last_seen": "2026-12-01T17:27:42.526875+00:00",
+      "last_seen": "2026-12-02T22:47:49.940572+00:00",
       "message_en": "Failing CI: 2/9 recent runs failed in spec-g-code",
       "message_zh": "CI 失敗：spec-g-code 近期 9 次執行中 2 次失敗"
     },
@@ -23,7 +23,7 @@
       "repo": "TEXT-Message",
       "level": "warning",
       "first_seen": "2026-11-25T09:53:55.607269+00:00",
-      "last_seen": "2026-12-01T17:27:42.526875+00:00",
+      "last_seen": "2026-12-02T22:47:49.940572+00:00",
       "message_en": "Failing CI: 7/15 recent runs failed in TEXT-Message",
       "message_zh": "CI 失敗：TEXT-Message 近期 15 次執行中 7 次失敗"
     },
@@ -32,7 +32,7 @@
       "repo": "spiritual-g-code",
       "level": "warning",
       "first_seen": "2026-11-27T09:43:05.107464+00:00",
-      "last_seen": "2026-12-01T17:27:42.526875+00:00",
+      "last_seen": "2026-12-02T22:47:49.940572+00:00",
       "message_en": "Failing CI: 2/15 recent runs failed in spiritual-g-code",
       "message_zh": "CI 失敗：spiritual-g-code 近期 15 次執行中 2 次失敗"
     },
@@ -41,7 +41,7 @@
       "repo": "sanctuary-g-code",
       "level": "warning",
       "first_seen": "2026-11-30T09:54:57.810704+00:00",
-      "last_seen": "2026-12-01T17:27:42.526875+00:00",
+      "last_seen": "2026-12-02T22:47:49.940572+00:00",
       "message_en": "Failing CI: 2/15 recent runs failed in sanctuary-g-code",
       "message_zh": "CI 失敗：sanctuary-g-code 近期 15 次執行中 2 次失敗"
     },
@@ -50,18 +50,9 @@
       "repo": "specimen-g-code",
       "level": "warning",
       "first_seen": "2026-11-30T09:54:57.810704+00:00",
-      "last_seen": "2026-12-01T17:27:42.526875+00:00",
+      "last_seen": "2026-12-02T22:47:49.940572+00:00",
       "message_en": "Failing CI: 6/15 recent runs failed in specimen-g-code",
       "message_zh": "CI 失敗：specimen-g-code 近期 15 次執行中 6 次失敗"
-    },
-    "ci_failing:Integration-Signal-Analysis": {
-      "type": "ci_failing",
-      "repo": "Integration-Signal-Analysis",
-      "level": "warning",
-      "first_seen": "2026-11-30T09:54:57.810704+00:00",
-      "last_seen": "2026-12-01T17:27:42.526875+00:00",
-      "message_en": "Failing CI: 2/15 recent runs failed in Integration-Signal-Analysis",
-      "message_zh": "CI 失敗：Integration-Signal-Analysis 近期 15 次執行中 2 次失敗"
     }
   },
   "recently_resolved": {
@@ -106,7 +97,13 @@
       "message_en": "High open issues: 12 in panopticon-g-code",
       "resolved_at": "2026-11-30T09:54:57.810704+00:00",
       "duration_days": 12
+    },
+    "ci_failing:Integration-Signal-Analysis": {
+      "repo": "Integration-Signal-Analysis",
+      "message_en": "Failing CI: 2/15 recent runs failed in Integration-Signal-Analysis",
+      "resolved_at": "2026-12-02T22:47:49.940572+00:00",
+      "duration_days": 2
     }
   },
-  "updated": "2026-12-01T17:27:42.526912+00:00"
+  "updated": "2026-12-02T22:47:49.940611+00:00"
 }
