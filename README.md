@@ -211,13 +211,20 @@ Inherited from the G-Code ecosystem:
   active (GitHub auto-disables scheduled workflows after 60 days of inactivity).
   On the 1st of each month the previous month's dailies are compacted into a
   single `monthly_YYYYMM.ndjson` (self-healing: late backfills merge in).
-- **Alerts** maintain one persistent tracking issue (label `panopticon-alert`):
-  it updates (body + delta comment) only when the anomaly set changes and
-  closes itself when everything is healthy — chronic problems no longer open a
-  new issue every day. Anomalies: non-healthy repo, pipeline failing repeatedly
-  (≥2 of the last 15 runs), piled-up open issues, or a stale repo (30+ days
-  without a push — an early hint before GitHub's 60-day disable). Alert state
-  persists in `data/state/` and is committed back like the health data.
+- **Alerts** maintain one persistent tracking issue (label `panopticon-alert`)
+  for the G-Code family (`*-g-code` repos only). Anomalies: non-healthy repo,
+  a workflow whose **latest** default-branch run failed (failures fixed by a
+  later green run don't count), more than 10 open human issues (PRs and
+  Panopticon's own `panopticon-*` issues excluded), or a stale repo (30+ days
+  without a push). Noise control: an anomaly must persist for **2 consecutive
+  checks** before it is reported; only *warnings* open the issue or post a
+  comment (stale repos are *info*, listed for context only); resolutions edit
+  the body silently, and the issue closes itself once no warning remains.
+  A repo that couldn't be checked keeps its previous state (no data ≠
+  recovered). **Closing the issue by hand acknowledges** the current
+  warnings: the bot stays quiet and reopens that same issue only when a new
+  warning appears. Alert state persists in `data/state/` and is committed back
+  like the health data.
 - **Self-watch**: if the daily cycle itself fails, a 🚨 issue is opened
   (deduplicated per day) — the watchtower watches itself.
 - **AI insights & the inner axis** run in the private Obsidian_Journal

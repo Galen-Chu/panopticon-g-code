@@ -39,9 +39,16 @@ correlations）**永遠不進 public repo**。Outer 軸資料（生態健康）�
 { "timestamp": "...", "total_repos": 10, "healthy": 10, "issues": 0,
   "ci_failing": 2, "repos": [ { "repo": "...", "status": "healthy",
   "stars": 0, "open_issues": 0, "last_push": "...", "default_branch": "main",
-  "size_kb": 0, "ci": { "status": "ok|failing", "checked_runs": 15,
-  "failed_runs": 0, "threshold": 2, "last_failure": null } } ] }
+  "size_kb": 0, "ci": { "status": "ok|failing|unavailable", "branch": "main",
+  "checked_workflows": 2, "failing_workflows": [ { "workflow": "...",
+  "conclusion": "failure", "created_at": "...", "url": "..." } ] } } ] }
 ```
+
+- `open_issues`: human issues only (PRs and `panopticon-*` labeled issues
+  excluded); `null` when the count failed. Reports before 2026-12-04 hold
+  the raw `open_issues_count` and the old `checked_runs`/`failed_runs` CI shape.
+- `ci.failing_workflows`: workflows whose latest decisive (success/failure)
+  default-branch run from push/schedule/workflow_dispatch failed.
 
 ### 2.2 Monthly rollup · 月度整併 (`monthly_YYYYMM.ndjson`)
 
@@ -54,13 +61,19 @@ correlations）**永遠不進 public repo**。Outer 軸資料（生態健康）�
 { "updated": "...",
   "anomalies": { "<type>:<repo>": { "type": "ci_failing", "repo": "...",
     "level": "warning", "first_seen": "...", "last_seen": "...",
-    "message_en": "...", "message_zh": "..." } },
+    "seen_count": 2, "message_en": "...", "message_zh": "...", "detail": "..." } },
   "recently_resolved": { "<type>:<repo>": { "resolved_at": "...",
-    "duration_days": 5 } } }
+    "duration_days": 5 } },
+  "issue": { "number": 31 } }
 ```
 
-Anomaly types: `repo_unhealthy` / `ci_failing` / `high_issues` / `stale`。
-Key = `<type>:<repo>`，狀態變化（new / resolved）才觸發 issue 寫入。
+- `issue`: the tracking issue the bot maintains. Present but not open →
+  closed manually (warnings acknowledged; reopen only on a new warning).
+  Removed when the bot closes it on all-clear.
+
+Anomaly types: `repo_unhealthy` / `ci_failing`（warning）/ `high_issues`（warning）/
+`stale`（info）。Key = `<type>:<repo>`；連續 `seen_count ≥ 2` 次才算確認，
+確認後的狀態變化（new / resolved / changed）才觸發 issue 寫入，只有新警告會留言通知。
 
 ### 2.4 Journal entry · 日誌（現行本機格式）
 

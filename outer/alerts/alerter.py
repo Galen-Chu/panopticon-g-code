@@ -6,11 +6,22 @@ repos, failing CI) and delivers notifications via Slack, generic webhook,
 or a GitHub issue (recommended — lands where you already read alerts).
 
 Issue mode is stateful: a single persistent issue labeled
-"panopticon-alert" tracks the current anomaly set. It is updated only
-when the set changes (new / resolved anomalies) and closes itself when
-everything is healthy again — chronic problems no longer open a new
-issue every day. State persists in data/state/alerts.json and is
-committed back by the daily workflow, so it survives between runs.
+"panopticon-alert" tracks the current anomaly set. State persists in
+data/state/alerts.json and is committed back by the daily workflow.
+
+Noise control:
+- Debounce — an anomaly must be seen in CONFIRM_AFTER consecutive checks
+  before it counts; one-off blips (API hiccups) never reach the issue.
+  A repo that could not be evaluated keeps its anomalies as-is: no data
+  is not the same as recovered.
+- Severity — only confirmed *warnings* open / keep open the issue and
+  trigger comments; *info* anomalies (stale repo) are listed for context.
+- Notifications — a comment (which notifies) is posted only for new
+  warnings; resolutions and detail changes edit the body silently. The
+  issue closes itself once no warning remains.
+- Manual close — closing the issue by hand acknowledges the current
+  warnings: the bot stays silent and reopens that same issue only when a
+  new warning is confirmed.
 """
 
 import json
@@ -26,6 +37,15 @@ except ImportError:
 DATA_DIR = Path(__file__).parent.parent.parent / "data"
 ALERT_ISSUE_REPO = os.environ.get("PANOPTICON_REPO", "Galen-Chu/panopticon-g-code")
 ALERT_LABEL = "panopticon-alert"
+FAILURE_LABEL = "panopticon-failure"
+
+# Consecutive daily checks an anomaly must persist before it is reported
+CONFIRM_AFTER = 2
+# Human-actionable open issues (PRs and Panopticon's own excluded) above this
+HIGH_ISSUES_THRESHOLD = 10
+STALE_AFTER_DAYS = 30
+# Anomaly types that depend on data a failed repo check doesn't provide
+_REPO_DATA_TYPES = ("ci_failing", "high_issues", "stale")
 
 # Anomaly type → bilingual short label for the tracking issue body
 TYPE_LABELS = {
@@ -54,22 +74,19 @@ class AlertSystem:
         """Check a health report for anomalies and trigger alerts.
 
         In issue mode (CI), the anomaly set is folded into persistent
-        state first, so the tracking issue is only touched on change.
+        state first; the tracking issue is then synced from that state.
         """
         alerts = self._detect(health_report)
 
         deltas = None
         if self._issue_mode():
             state = self._load_state()
-            deltas = self._apply_state(state, alerts)
+            deltas = self._apply_state(state, alerts, self._unknown(health_report))
             self._save_state(state)
 
         if alerts:
             self._save_alerts(alerts)
-            self._send_notifications(alerts, deltas)
-        elif deltas and deltas["resolved"]:
-            # everything recovered — close the tracking issue
-            self._send_notifications([], deltas)
+        self._send_notifications(alerts, deltas)
 
         return alerts
 
@@ -90,24 +107,30 @@ class AlertSystem:
                     )
                 )
 
-            # Alert on failing CI/CD pipelines
+            # Alert on workflows whose latest default-branch run failed
             ci = repo.get("ci", {})
             if ci.get("status") == "failing":
-                failed = ci.get("failed_runs", "?")
-                checked = ci.get("checked_runs", "?")
+                failing = ci.get("failing_workflows", [])
+                names = ", ".join(w.get("workflow", "?") for w in failing) or "?"
                 alerts.append(
                     self._create_alert(
                         anomaly_type="ci_failing",
                         level="warning",
                         repo=name,
-                        message_en=(f"Failing CI: {failed}/{checked} recent runs failed in {name}"),
-                        message_zh=f"CI 失敗：{name} 近期 {checked} 次執行中 {failed} 次失敗",
+                        message_en=f"Failing CI in {name}: latest run failed — {names}",
+                        message_zh=f"CI 失敗：{name} 最新一次執行失敗 — {names}",
+                        detail=", ".join(
+                            f"[{w.get('workflow', '?')}]({w['url']})"
+                            if w.get("url")
+                            else w.get("workflow", "?")
+                            for w in failing
+                        ),
                     )
                 )
 
-            # Alert on high open issues
-            open_issues = repo.get("open_issues", 0)
-            if open_issues > 10:
+            # Alert on piled-up human issues (None = count unavailable)
+            open_issues = repo.get("open_issues")
+            if isinstance(open_issues, int) and open_issues > HIGH_ISSUES_THRESHOLD:
                 alerts.append(
                     self._create_alert(
                         anomaly_type="high_issues",
@@ -125,7 +148,7 @@ class AlertSystem:
                 push_date = self._parse_timestamp(last_push)
                 if push_date:
                     days_since = (_utcnow() - push_date).days
-                    if days_since > 30:
+                    if days_since > STALE_AFTER_DAYS:
                         alerts.append(
                             self._create_alert(
                                 anomaly_type="stale",
@@ -149,8 +172,33 @@ class AlertSystem:
             parsed = parsed.replace(tzinfo=UTC)
         return parsed
 
+    @staticmethod
+    def _unknown(health_report: dict) -> set:
+        """Anomaly keys that could not be evaluated in this report.
+
+        Their recorded state is carried over untouched instead of being
+        read as "resolved" — a failed API call is not a recovery.
+        """
+        unknown = set()
+        for repo in health_report.get("repos", []):
+            name = repo.get("repo", "unknown")
+            if repo.get("status") != "healthy":
+                unknown.update(f"{t}:{name}" for t in _REPO_DATA_TYPES)
+                continue
+            if repo.get("ci", {}).get("status") not in ("ok", "failing"):
+                unknown.add(f"ci_failing:{name}")
+            if not isinstance(repo.get("open_issues"), int):
+                unknown.add(f"high_issues:{name}")
+        return unknown
+
     def _create_alert(
-        self, anomaly_type: str, level: str, repo: str, message_en: str, message_zh: str
+        self,
+        anomaly_type: str,
+        level: str,
+        repo: str,
+        message_en: str,
+        message_zh: str,
+        detail: str = "",
     ) -> dict:
         return {
             "timestamp": _utcnow().isoformat(),
@@ -159,6 +207,7 @@ class AlertSystem:
             "repo": repo,
             "message_en": message_en,
             "message_zh": message_zh,
+            "detail": detail,
         }
 
     # ── Persistent anomaly state ─────────────────────────────────────
@@ -186,11 +235,28 @@ class AlertSystem:
     def _key(alert: dict) -> str:
         return f"{alert['type']}:{alert['repo']}"
 
-    def _apply_state(self, state: dict, alerts: list) -> dict:
+    @staticmethod
+    def _is_confirmed(entry: dict) -> bool:
+        # entries written before debouncing existed carry no seen_count
+        return entry.get("seen_count", CONFIRM_AFTER) >= CONFIRM_AFTER
+
+    @classmethod
+    def _confirmed(cls, state: dict, level: str = None) -> dict:
+        return {
+            key: entry
+            for key, entry in state.get("anomalies", {}).items()
+            if cls._is_confirmed(entry) and (level is None or entry.get("level") == level)
+        }
+
+    def _apply_state(self, state: dict, alerts: list, unknown: set = frozenset()) -> dict:
         """Fold the current anomaly set into persistent state.
 
-        Returns {"new": [...], "resolved": [...]} anomaly keys so the
-        notifier acts only on change. Resolved entries move into
+        Returns {"new", "resolved", "changed"} lists of anomaly keys:
+        new = just confirmed (seen CONFIRM_AFTER checks in a row),
+        resolved = a confirmed anomaly went away, changed = a confirmed
+        anomaly's detail changed (e.g. a different workflow is failing).
+        Unconfirmed anomalies that vanish are dropped silently; keys in
+        `unknown` are carried over untouched. Resolved entries move into
         recently_resolved (10 newest kept) for issue-body context.
         """
         now = _utcnow().isoformat()
@@ -198,8 +264,7 @@ class AlertSystem:
         resolved_log = state["recently_resolved"]
 
         current = {self._key(a): a for a in alerts}
-        new = sorted(k for k in current if k not in recorded)
-        resolved = sorted(k for k in recorded if k not in current)
+        new, changed, resolved = [], [], []
 
         for key, alert in current.items():
             entry = recorded.setdefault(
@@ -207,16 +272,30 @@ class AlertSystem:
                 {
                     "type": alert["type"],
                     "repo": alert["repo"],
-                    "level": alert["level"],
                     "first_seen": now,
+                    "seen_count": 0,
                 },
             )
+            before = entry.get("seen_count", CONFIRM_AFTER)
+            old_detail = entry.get("detail", "")
             entry.update(
-                last_seen=now, message_en=alert["message_en"], message_zh=alert["message_zh"]
+                level=alert["level"],
+                last_seen=now,
+                seen_count=before + 1,
+                message_en=alert["message_en"],
+                message_zh=alert["message_zh"],
+                detail=alert.get("detail", ""),
             )
+            if before < CONFIRM_AFTER <= before + 1:
+                new.append(key)
+            elif before >= CONFIRM_AFTER and entry["detail"] != old_detail:
+                changed.append(key)
 
-        for key in resolved:
+        for key in [k for k in recorded if k not in current and k not in unknown]:
             entry = recorded.pop(key)
+            if not self._is_confirmed(entry):
+                continue  # a blip that never reached the issue
+            resolved.append(key)
             first = self._parse_timestamp(entry.get("first_seen", "")) or _utcnow()
             resolved_log[key] = {
                 "repo": entry.get("repo", "?"),
@@ -231,7 +310,7 @@ class AlertSystem:
             )[:10]
             state["recently_resolved"] = dict(newest)
 
-        return {"new": new, "resolved": resolved}
+        return {"new": sorted(new), "resolved": sorted(resolved), "changed": sorted(changed)}
 
     # ── Delivery ─────────────────────────────────────────────────────
 
@@ -257,7 +336,7 @@ class AlertSystem:
 
         # GitHub tracking issue (recommended default in CI — see daily.yml)
         if self._issue_mode() and requests:
-            self._send_github_issue(deltas)
+            self._sync_github_issue(deltas)
 
     def _send_slack(self, webhook_url: str, alerts: list):
         """Send alerts to Slack."""
@@ -287,38 +366,52 @@ class AlertSystem:
             method, f"https://api.github.com{path}", headers=headers, timeout=10, **kwargs
         )
 
-    def _send_github_issue(self, deltas: dict):
-        """Maintain the single tracking issue labeled "panopticon-alert".
+    def _sync_github_issue(self, deltas: dict):
+        """Keep the single "panopticon-alert" tracking issue in sync.
 
-        Create it when the first anomaly appears, update body + comment
-        when the anomaly set changes, close with an all-clear comment
-        when everything is healthy. No changes → no API writes.
+        Open while at least one confirmed warning exists; created when the
+        first one appears, closed with an all-clear comment when none is
+        left. Body edits (silent) on any confirmed change; a comment
+        (notifies) only for newly confirmed warnings. No change → no writes.
+
+        Manual close = acknowledgement: state["issue"] remembers the
+        tracking issue the bot maintains. If it is no longer open but the
+        bot never closed it, a human did — the current warnings count as
+        acknowledged and the bot stays silent, reopening that same issue
+        only when a *new* warning is confirmed. The bot forgets the issue
+        when it closes it itself (all clear), so the next cycle starts a
+        fresh one.
         """
         token = os.environ.get("GITHUB_TOKEN", "")
         if not token:
             print("  ⚠ PANOPTICON_ALERT_ISSUES=1 but GITHUB_TOKEN not set — skipping")
             return
+        deltas = deltas or {"new": [], "resolved": [], "changed": []}
         state = self._load_state()
-        anomalies = state.get("anomalies", {})
+        warnings = self._confirmed(state, level="warning")
+        new_warnings = [k for k in deltas["new"] if k in warnings]
+        tracked = state.get("issue")  # {"number": N} while the bot owns an issue
         try:
             resp = self._gh(
                 "GET",
                 f"/repos/{ALERT_ISSUE_REPO}/issues",
                 params={"state": "open", "labels": ALERT_LABEL, "per_page": 5},
             )
-            issue = None
-            if resp.status_code == 200:
-                issue = next((i for i in resp.json() if "pull_request" not in i), None)
+            if resp.status_code != 200:
+                # unknown ≠ "no open issue": acting now could duplicate or
+                # misread a manual close — try again tomorrow
+                print(f"  ⚠ Could not list tracking issues: HTTP {resp.status_code} — skipping")
+                return
+            issue = next((i for i in resp.json() if "pull_request" not in i), None)
 
-            if not anomalies:
+            if not warnings:
                 if issue:
                     number = issue["number"]
                     self._gh(
                         "POST",
                         f"/repos/{ALERT_ISSUE_REPO}/issues/{number}/comments",
                         json={
-                            "body": "✅ All clear — every anomaly has resolved. "
-                            "全部異常已恢復，自動關閉。"
+                            "body": "✅ All clear — no warning remains. 所有警告已恢復，自動關閉。"
                         },
                     )
                     self._gh(
@@ -327,64 +420,117 @@ class AlertSystem:
                         json={"state": "closed"},
                     )
                     print(f"  ✓ All clear — tracking issue #{number} closed")
+                if tracked:  # cycle over (bot-closed or acknowledged) — start fresh
+                    self._remember_issue(state, None)
                 return
 
             body = self._render_issue_body(state)
-            if not issue:
-                # 422 = label already exists, which is fine
-                self._gh(
-                    "POST",
-                    f"/repos/{ALERT_ISSUE_REPO}/labels",
-                    json={"name": ALERT_LABEL, "color": "5e0f73"},
-                )
-                resp = self._gh(
-                    "POST",
-                    f"/repos/{ALERT_ISSUE_REPO}/issues",
-                    json={
-                        "title": "👁️ Panopticon Ecosystem Status",
-                        "body": body,
-                        "labels": [ALERT_LABEL],
-                    },
-                )
-                if resp.status_code == 201:
-                    print(f"  ✓ Tracking issue created: {resp.json().get('html_url', '')}")
-                else:
-                    print(f"  ⚠ Issue creation failed: HTTP {resp.status_code}")
-            elif deltas and (deltas["new"] or deltas["resolved"]):
+
+            if issue:
                 number = issue["number"]
-                self._gh("PATCH", f"/repos/{ALERT_ISSUE_REPO}/issues/{number}", json={"body": body})
+                if not tracked or tracked.get("number") != number:
+                    self._remember_issue(state, number)
+                if deltas["new"] or deltas["resolved"] or deltas["changed"]:
+                    self._gh(
+                        "PATCH", f"/repos/{ALERT_ISSUE_REPO}/issues/{number}", json={"body": body}
+                    )
+                    print(f"  ✓ Tracking issue #{number} body updated")
+                if new_warnings:
+                    self._comment_new_warnings(number, new_warnings, state)
+                # else: nothing new worth a notification — stay silent
+                return
+
+            if tracked:
+                # our issue is closed and we didn't close it → a human did
+                number = tracked["number"]
+                if not new_warnings:
+                    print(f"  · Tracking issue #{number} closed manually — warnings acknowledged")
+                    return
                 self._gh(
-                    "POST",
-                    f"/repos/{ALERT_ISSUE_REPO}/issues/{number}/comments",
-                    json={"body": self._render_delta_comment(deltas, state)},
+                    "PATCH",
+                    f"/repos/{ALERT_ISSUE_REPO}/issues/{number}",
+                    json={"state": "open", "body": body},
                 )
-                print(f"  ✓ Tracking issue #{number} updated")
-            # else: nothing changed — stay silent, no API writes
+                self._comment_new_warnings(
+                    number,
+                    new_warnings,
+                    state,
+                    preface="🔁 Reopened — new warning(s) since this issue was closed manually. "
+                    "手動關閉後出現新警告，重新開啟。",
+                )
+                print(f"  ✓ Tracking issue #{number} reopened")
+                return
+
+            # 422 = label already exists, which is fine
+            self._gh(
+                "POST",
+                f"/repos/{ALERT_ISSUE_REPO}/labels",
+                json={"name": ALERT_LABEL, "color": "5e0f73"},
+            )
+            resp = self._gh(
+                "POST",
+                f"/repos/{ALERT_ISSUE_REPO}/issues",
+                json={
+                    "title": "👁️ Panopticon Ecosystem Status",
+                    "body": body,
+                    "labels": [ALERT_LABEL],
+                },
+            )
+            if resp.status_code == 201:
+                created = resp.json()
+                self._remember_issue(state, created.get("number"))
+                print(f"  ✓ Tracking issue created: {created.get('html_url', '')}")
+            else:
+                print(f"  ⚠ Issue creation failed: HTTP {resp.status_code}")
         except requests.RequestException as e:
             print(f"  ⚠ GitHub issue notification failed: {e}")
+
+    def _remember_issue(self, state: dict, number) -> None:
+        """Persist which issue the bot maintains (None = none right now)."""
+        if number is None:
+            state.pop("issue", None)
+        else:
+            state["issue"] = {"number": number}
+        self._save_state(state)
+
+    def _comment_new_warnings(self, number: int, keys: list, state: dict, preface: str = ""):
+        body = self._render_new_warnings_comment(keys, state)
+        self._gh(
+            "POST",
+            f"/repos/{ALERT_ISSUE_REPO}/issues/{number}/comments",
+            json={"body": f"{preface}\n\n{body}" if preface else body},
+        )
+        print(f"  ✓ Tracking issue #{number}: {len(keys)} new warning(s)")
 
     @staticmethod
     def _duration_days(entry: dict) -> int:
         first = AlertSystem._parse_timestamp(entry.get("first_seen", ""))
         return max((_utcnow() - first).days, 0) if first else 0
 
-    @staticmethod
-    def _render_issue_body(state: dict) -> str:
-        anomalies = state.get("anomalies", {})
+    @classmethod
+    def _render_issue_body(cls, state: dict) -> str:
         lines = [
-            "Anomalies currently under watch — this issue updates on change "
-            "and closes itself when all clear.",
-            "目前監控中的異常——狀態變化時自動更新，全部恢復時自動關閉。",
+            "Warnings currently under watch — this issue updates on change and "
+            "closes itself when no warning remains.",
+            "目前監控中的警告——狀態變化時自動更新，全部恢復時自動關閉。",
             "",
-            "| | Repo | Anomaly · 異常 | Since | Days · 天 |",
-            "|---|---|---|---|---|",
+            "| | Repo | Anomaly · 異常 | Detail · 細節 | Since | Days · 天 |",
+            "|---|---|---|---|---|---|",
         ]
-        for _key, a in sorted(anomalies.items()):
-            label = TYPE_LABELS.get(a.get("type"), (a.get("type", "?"), a.get("type", "?")))
+        for _key, a in sorted(cls._confirmed(state, level="warning").items()):
             lines.append(
-                f"| ⚠️ | `{a.get('repo', '?')}` | {label[0]} · {label[1]} "
-                f"| {a.get('first_seen', '')[:10]} | {AlertSystem._duration_days(a)} |"
+                f"| ⚠️ | `{a.get('repo', '?')}` | {cls._type_label(a)} "
+                f"| {a.get('detail') or '—'} "
+                f"| {a.get('first_seen', '')[:10]} | {cls._duration_days(a)} |"
             )
+
+        info = {k: a for k, a in cls._confirmed(state).items() if a.get("level") != "warning"}
+        if info:
+            lines += ["", "**ℹ️ For context — never notifies · 僅供參考，不發通知**", ""]
+            for _key, a in sorted(info.items()):
+                lines.append(
+                    f"- `{a.get('repo', '?')}` — {cls._type_label(a)} ({cls._duration_days(a)}d)"
+                )
 
         resolved = state.get("recently_resolved", {})
         if resolved:
@@ -400,19 +546,21 @@ class AlertSystem:
         return "\n".join(lines)
 
     @staticmethod
-    def _render_delta_comment(deltas: dict, state: dict) -> str:
-        lines = []
-        if deltas.get("new"):
-            lines.append("**⚠️ New anomalies · 新異常**")
-            lines += [f"- `{k}`" for k in deltas["new"]]
-        if deltas.get("resolved"):
-            lines.append("**✅ Resolved · 已恢復**")
-            resolved_log = state.get("recently_resolved", {})
-            for k in deltas["resolved"]:
-                r = resolved_log.get(k, {})
-                suffix = f" ({r.get('duration_days', '?')}d)" if r else ""
-                lines.append(f"- `{k}`{suffix}")
-        return "\n".join(lines) or "(no changes)"
+    def _type_label(entry: dict) -> str:
+        t = entry.get("type", "?")
+        en, zh = TYPE_LABELS.get(t, (t, t))
+        return f"{en} · {zh}"
+
+    @staticmethod
+    def _render_new_warnings_comment(keys: list, state: dict) -> str:
+        anomalies = state.get("anomalies", {})
+        lines = ["**⚠️ New warnings · 新警告**"]
+        for k in keys:
+            a = anomalies.get(k, {})
+            lines.append(f"- {a.get('message_en', k)}")
+            if a.get("message_zh"):
+                lines.append(f"  {a['message_zh']}")
+        return "\n".join(lines)
 
 
 def report_workflow_failure() -> None:
@@ -442,6 +590,13 @@ def report_workflow_failure() -> None:
         if resp.status_code == 200 and any(i.get("title") == title for i in resp.json()):
             print("  · Failure issue for today already open — skip")
             return
+        # labeled so the high-open-issues check can exclude it (422 = exists)
+        requests.post(
+            f"https://api.github.com/repos/{ALERT_ISSUE_REPO}/labels",
+            headers=headers,
+            timeout=10,
+            json={"name": FAILURE_LABEL, "color": "b60205"},
+        )
         body = (
             "The daily cycle workflow failed and needs attention.\n"
             "每日循環工作流程失敗，需要處理。\n\n"
@@ -451,7 +606,7 @@ def report_workflow_failure() -> None:
             f"https://api.github.com/repos/{ALERT_ISSUE_REPO}/issues",
             headers=headers,
             timeout=10,
-            json={"title": title, "body": body},
+            json={"title": title, "body": body, "labels": [FAILURE_LABEL]},
         )
         if resp.status_code == 201:
             print(f"  ✓ Failure issue created: {resp.json().get('html_url', '')}")

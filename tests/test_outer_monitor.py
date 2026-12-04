@@ -8,6 +8,7 @@ from outer.monitor.checker import (
     check_all_repos,
     check_repo_health,
     check_workflow_health,
+    count_open_issues,
 )
 
 
@@ -16,6 +17,9 @@ class TestGCodeRepos:
         assert len(G_CODE_REPOS) >= 8
         assert "panopticon-g-code" in G_CODE_REPOS
         assert "spiritual-g-code" in G_CODE_REPOS
+
+    def test_only_g_code_family_monitored(self):
+        assert all(r.endswith("-g-code") for r in G_CODE_REPOS)
 
 
 class TestCheckRepoHealth:
@@ -97,9 +101,10 @@ class TestRateLimitRetry:
 
 
 class TestParallelChecks:
+    @patch("outer.monitor.checker.count_open_issues", return_value=0)
     @patch("outer.monitor.checker.check_workflow_health")
     @patch("outer.monitor.checker.check_repo_health")
-    def test_all_repos_checked_in_list_order(self, mock_repo, mock_ci, monkeypatch):
+    def test_all_repos_checked_in_list_order(self, mock_repo, mock_ci, _mock_issues, monkeypatch):
         monkeypatch.setenv("PANOPTICON_REPOS", "repo-a,repo-b,repo-c")
         mock_repo.side_effect = lambda name: {
             "repo": name,
@@ -107,7 +112,12 @@ class TestParallelChecks:
             "open_issues": 0,
             "last_push": "",
         }
-        mock_ci.return_value = {"repo": "?", "status": "ok", "checked_runs": 3, "failed_runs": 0}
+        mock_ci.return_value = {
+            "repo": "?",
+            "status": "ok",
+            "checked_workflows": 1,
+            "failing_workflows": [],
+        }
 
         results = check_all_repos()
 
@@ -117,47 +127,116 @@ class TestParallelChecks:
         assert all(r["ci"]["status"] == "ok" for r in results)
 
 
+def _resp(status_code=200, payload=None):
+    resp = MagicMock()
+    resp.status_code = status_code
+    resp.json.return_value = payload if payload is not None else {}
+    return resp
+
+
+def _run(workflow_id, conclusion, day, event="push", name=None):
+    return {
+        "workflow_id": workflow_id,
+        "name": name or f"wf-{workflow_id}",
+        "status": "completed",
+        "conclusion": conclusion,
+        "event": event,
+        "created_at": f"2026-11-{day:02d}T00:00:00Z",
+        "html_url": f"https://github.com/x/actions/runs/{workflow_id}{day}",
+    }
+
+
+def _workflows(*ids, disabled=()):
+    workflows = [{"id": i, "state": "active"} for i in ids]
+    workflows += [{"id": i, "state": "disabled_manually"} for i in disabled]
+    return _resp(200, {"workflows": workflows})
+
+
 class TestWorkflowHealth:
-    @staticmethod
-    def _runs_response(conclusions):
-        runs = [
-            {
-                "name": "CI",
-                "status": "completed",
-                "conclusion": c,
-                "created_at": f"2026-11-{i + 1:02d}T00:00:00Z",
-            }
-            for i, c in enumerate(conclusions)
-        ]
-        resp = MagicMock()
-        resp.status_code = 200
-        resp.json.return_value = {"workflow_runs": runs}
-        return resp
+    """CI is failing only when a workflow's latest decisive run failed."""
 
     @patch("outer.monitor.checker.requests")
-    def test_failing_ci_detected(self, mock_requests):
-        mock_requests.get.return_value = self._runs_response(
-            ["failure", "failure", "success", "success"]
-        )
-        result = check_workflow_health("test-repo")
-        assert result["status"] == "failing"
-        assert result["checked_runs"] == 4
-        assert result["failed_runs"] == 2
-        assert result["last_failure"]["workflow"] == "CI"
-
-    @patch("outer.monitor.checker.requests")
-    def test_healthy_ci(self, mock_requests):
-        mock_requests.get.return_value = self._runs_response(["success"] * 3)
+    def test_failure_fixed_by_later_success_is_ok(self, mock_requests):
+        runs = [_run(1, "success", 20), _run(1, "failure", 19), _run(1, "failure", 18)]
+        mock_requests.get.side_effect = [_resp(200, {"workflow_runs": runs}), _workflows(1)]
         result = check_workflow_health("test-repo")
         assert result["status"] == "ok"
-        assert result["failed_runs"] == 0
-        assert result["last_failure"] is None
+        assert result["checked_workflows"] == 1
+        assert result["failing_workflows"] == []
+
+    @patch("outer.monitor.checker.requests")
+    def test_latest_failure_per_workflow_detected(self, mock_requests):
+        runs = [
+            _run(1, "success", 20),
+            _run(2, "failure", 19, name="Deploy"),
+            _run(2, "success", 18),
+        ]
+        mock_requests.get.side_effect = [_resp(200, {"workflow_runs": runs}), _workflows(1, 2)]
+        result = check_workflow_health("test-repo")
+        assert result["status"] == "failing"
+        assert result["checked_workflows"] == 2
+        assert [w["workflow"] for w in result["failing_workflows"]] == ["Deploy"]
+        assert result["failing_workflows"][0]["url"].startswith("https://")
+
+    @patch("outer.monitor.checker.requests")
+    def test_cancelled_and_pr_runs_do_not_decide(self, mock_requests):
+        runs = [
+            _run(1, "cancelled", 21),  # not decisive → look further back
+            _run(1, "failure", 20, event="pull_request"),  # PR runs excluded
+            _run(1, "failure", 19),  # the real latest decisive run
+        ]
+        mock_requests.get.side_effect = [_resp(200, {"workflow_runs": runs}), _workflows(1)]
+        result = check_workflow_health("test-repo")
+        assert result["status"] == "failing"
+        assert result["failing_workflows"][0]["created_at"].startswith("2026-11-19")
+
+    @patch("outer.monitor.checker.requests")
+    def test_disabled_workflow_ignored(self, mock_requests):
+        runs = [_run(1, "success", 20), _run(9, "failure", 19)]
+        mock_requests.get.side_effect = [
+            _resp(200, {"workflow_runs": runs}),
+            _workflows(1, disabled=(9,)),
+        ]
+        assert check_workflow_health("test-repo")["status"] == "ok"
+
+    @patch("outer.monitor.checker.requests")
+    def test_queries_default_branch_only(self, mock_requests):
+        mock_requests.get.side_effect = [_resp(200, {"workflow_runs": []}), _workflows(1)]
+        check_workflow_health("test-repo", branch="trunk")
+        params = mock_requests.get.call_args_list[0].kwargs["params"]
+        assert params["branch"] == "trunk"
+        assert params["status"] == "completed"
+
+    @patch("outer.monitor.checker.requests")
+    def test_unknown_workflow_list_degrades_open(self, mock_requests):
+        runs = [_run(1, "failure", 20)]
+        mock_requests.get.side_effect = [_resp(200, {"workflow_runs": runs}), _resp(404)]
+        assert check_workflow_health("test-repo")["status"] == "failing"
 
     @patch("outer.monitor.checker.requests")
     def test_api_error_is_unavailable(self, mock_requests):
-        resp = MagicMock()
-        resp.status_code = 400  # non-retryable
-        mock_requests.get.return_value = resp
+        mock_requests.get.return_value = _resp(400)  # non-retryable
         result = check_workflow_health("test-repo")
         assert result["status"] == "unavailable"
         assert result["code"] == 400
+
+
+class TestCountOpenIssues:
+    @patch("outer.monitor.checker.requests")
+    def test_excludes_prs_and_own_issues(self, mock_requests):
+        mock_requests.get.return_value = _resp(
+            200,
+            [
+                {"number": 1, "labels": []},
+                {"number": 2, "labels": [{"name": "bug"}]},
+                {"number": 3, "labels": [], "pull_request": {}},
+                {"number": 4, "labels": [{"name": "panopticon-alert"}]},
+                {"number": 5, "labels": [{"name": "panopticon-failure"}]},
+            ],
+        )
+        assert count_open_issues("test-repo") == 2
+
+    @patch("outer.monitor.checker.requests")
+    def test_unknown_on_api_error(self, mock_requests):
+        mock_requests.get.return_value = _resp(404)
+        assert count_open_issues("test-repo") is None

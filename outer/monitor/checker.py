@@ -18,7 +18,8 @@ try:
 except ImportError:
     requests = None
 
-# Ecosystem repositories: G-Code family + actively automated projects.
+# Ecosystem repositories: the G-Code family (*-g-code) only — other
+# projects are deliberately out of scope for monitoring and alerts.
 # Override with a comma-separated PANOPTICON_REPOS environment variable.
 G_CODE_REPOS = [
     "spiritual-g-code",
@@ -30,20 +31,24 @@ G_CODE_REPOS = [
     "spec-g-code",
     "sanctuary-g-code",
     "specimen-g-code",
-    "Health-Inbody-System",
-    "Integration-Signal-Analysis",
     "panopticon-g-code",
-    "pms-test-automation-script",
-    "TEXT-Message",
 ]
 
 GITHUB_USER = "Galen-Chu"
 MONITOR_DIR = Path(__file__).parent.parent.parent / "data" / "monitor"
 
-# CI health: how many recent completed runs to inspect, and the failure
-# count that counts as "unhealthy pipeline"
-CI_WINDOW_RUNS = 15
-CI_FAILURE_THRESHOLD = 2
+# CI health = "is any workflow broken *right now*": per workflow, only the
+# latest decisive run on the default branch counts. A failure that was
+# fixed by a later green run is history, not an anomaly — counting
+# failures in a fixed-size window kept fixed (and idle) repos red for weeks.
+CI_SCAN_RUNS = 50  # recent completed runs scanned to find each workflow's latest
+CI_EVENTS = {"push", "schedule", "workflow_dispatch"}  # PR/dependabot runs excluded
+CI_FAILED_CONCLUSIONS = {"failure", "timed_out", "startup_failure"}
+CI_DECISIVE_CONCLUSIONS = CI_FAILED_CONCLUSIONS | {"success"}  # cancelled/skipped ignored
+
+# Issues carrying a label with this prefix are Panopticon's own (alert
+# tracking / self-watch) and must not count toward "too many open issues".
+OWN_LABEL_PREFIX = "panopticon-"
 
 # Rate limits / server errors worth retrying. GitHub's secondary rate
 # limit answers 403 with a Retry-After header, which we honor.
@@ -51,8 +56,8 @@ RETRYABLE_CODES = {403, 429, 500, 502, 503, 504}
 MAX_ATTEMPTS = 3
 BASE_BACKOFF_SECONDS = 5
 
-# Repos are checked in parallel; 5 workers × 2 calls keeps us far below
-# rate limits while turning 20 sequential calls into ~4 rounds.
+# Repos are checked in parallel; 5 workers × 4 calls each keeps us far
+# below rate limits while keeping the run short.
 MAX_PARALLEL_CHECKS = 5
 
 
@@ -124,36 +129,99 @@ def check_repo_health(repo_name: str) -> dict:
         return {"repo": repo_name, "status": "error", "message": str(e)}
 
 
-def check_workflow_health(repo_name: str) -> dict:
-    """Check a repository's CI/CD health: failures among recent completed runs."""
+def _active_workflow_ids(actions_url: str):
+    """IDs of the repo's active workflows, or None when unknown.
+
+    Runs of deleted/disabled workflows would otherwise keep a stale
+    failure "latest" forever. Unknown → no filtering (degrade open).
+    """
+    try:
+        response = _api_get(f"{actions_url}/workflows", params={"per_page": 100})
+    except requests.RequestException:
+        return None
+    if response.status_code != 200:
+        return None
+    workflows = response.json().get("workflows", [])
+    active = {w.get("id") for w in workflows if w.get("state") == "active"}
+    return active or None
+
+
+def check_workflow_health(repo_name: str, branch: str = "main") -> dict:
+    """Check CI/CD health: is the latest run of any workflow failing?
+
+    Only default-branch runs from push / schedule / workflow_dispatch
+    count; per workflow, the newest success-or-failure run decides.
+    """
     if requests is None:
         return {"repo": repo_name, "status": "unavailable", "message": "requests not installed"}
 
-    url = f"https://api.github.com/repos/{GITHUB_USER}/{repo_name}/actions/runs"
+    actions_url = f"https://api.github.com/repos/{GITHUB_USER}/{repo_name}/actions"
     try:
-        response = _api_get(url, params={"per_page": CI_WINDOW_RUNS, "status": "completed"})
+        response = _api_get(
+            f"{actions_url}/runs",
+            params={"per_page": CI_SCAN_RUNS, "status": "completed", "branch": branch},
+        )
         if response.status_code != 200:
             return {"repo": repo_name, "status": "unavailable", "code": response.status_code}
         runs = response.json().get("workflow_runs", [])
-        completed = [r for r in runs if r.get("status") == "completed"]
-        failures = [r for r in completed if r.get("conclusion") == "failure"]
-        last_failure = next(
-            (
-                {"workflow": r.get("name", ""), "created_at": r.get("created_at", "")}
-                for r in failures
-            ),
-            None,
-        )
+        active_ids = _active_workflow_ids(actions_url)
+
+        latest = {}
+        for run in sorted(runs, key=lambda r: r.get("created_at", ""), reverse=True):
+            if run.get("event") not in CI_EVENTS:
+                continue
+            if run.get("conclusion") not in CI_DECISIVE_CONCLUSIONS:
+                continue
+            workflow_id = run.get("workflow_id")
+            if active_ids is not None and workflow_id is not None and workflow_id not in active_ids:
+                continue
+            latest.setdefault(workflow_id or run.get("name", "?"), run)
+
+        failing = [
+            {
+                "workflow": run.get("name", "?"),
+                "conclusion": run.get("conclusion"),
+                "created_at": run.get("created_at", ""),
+                "url": run.get("html_url", ""),
+            }
+            for run in latest.values()
+            if run.get("conclusion") in CI_FAILED_CONCLUSIONS
+        ]
         return {
             "repo": repo_name,
-            "status": "failing" if len(failures) >= CI_FAILURE_THRESHOLD else "ok",
-            "checked_runs": len(completed),
-            "failed_runs": len(failures),
-            "threshold": CI_FAILURE_THRESHOLD,
-            "last_failure": last_failure,
+            "status": "failing" if failing else "ok",
+            "branch": branch,
+            "checked_workflows": len(latest),
+            "failing_workflows": failing,
         }
     except requests.RequestException as e:
         return {"repo": repo_name, "status": "unavailable", "message": str(e)}
+
+
+def count_open_issues(repo_name: str):
+    """Open issues that need a human: PRs and Panopticon's own issues excluded.
+
+    The repo API's open_issues_count includes PRs (dependabot) and, for
+    this repo, Panopticon's own alert issues — the alerter used to flag
+    the noise it created itself. Returns None when the count is unknown.
+    """
+    if requests is None:
+        return None
+    url = f"https://api.github.com/repos/{GITHUB_USER}/{repo_name}/issues"
+    try:
+        response = _api_get(url, params={"state": "open", "per_page": 100})
+    except requests.RequestException:
+        return None
+    if response.status_code != 200:
+        return None
+    return sum(
+        1
+        for issue in response.json()
+        if "pull_request" not in issue
+        and not any(
+            label.get("name", "").startswith(OWN_LABEL_PREFIX) for label in issue.get("labels", [])
+        )
+    )
 
 
 def get_repo_list() -> list:
@@ -165,18 +233,20 @@ def get_repo_list() -> list:
 
 
 def _check_repo_full(repo_name: str) -> dict:
-    """Metadata + CI health for one repo (the unit of parallel work)."""
+    """Metadata + human issue count + CI health for one repo (the unit of
+    parallel work). open_issues is None when it could not be counted."""
     result = check_repo_health(repo_name)
     if result["status"] == "healthy":
-        result["ci"] = check_workflow_health(repo_name)
+        result["open_issues"] = count_open_issues(repo_name)
+        result["ci"] = check_workflow_health(repo_name, result.get("default_branch") or "main")
     return result
 
 
 def check_all_repos() -> list:
     """Check all ecosystem repositories (metadata + CI/CD health).
 
-    Repos run through a small thread pool — 20 sequential API calls used
-    to dominate the runtime. Output order still follows the repo list.
+    Repos run through a small thread pool — sequential API calls used to
+    dominate the runtime. Output order still follows the repo list.
     """
     repos = get_repo_list()
     with ThreadPoolExecutor(max_workers=MAX_PARALLEL_CHECKS) as pool:
@@ -189,7 +259,8 @@ def check_all_repos() -> list:
         print(
             f"  [{status_icon}{ci_icon}] {result['repo']}: {result['status']}"
             + (
-                f" (CI: {ci.get('failed_runs', '?')}/{ci.get('checked_runs', '?')} failed)"
+                f" (CI: {len(ci.get('failing_workflows', []))}/"
+                f"{ci.get('checked_workflows', '?')} workflows failing)"
                 if ci
                 else ""
             )
@@ -238,8 +309,7 @@ def main():
     print(f"{'=' * 50}\n")
 
     if args.repo:
-        result = check_repo_health(args.repo)
-        result["ci"] = check_workflow_health(args.repo)
+        result = _check_repo_full(args.repo)
         results = [result]
         print(f"  {result}")
     else:
