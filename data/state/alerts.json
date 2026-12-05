@@ -1,61 +1,54 @@
 {
-  "anomalies": {
+  "anomalies": {},
+  "recently_resolved": {
     "ci_failing:pms-test-automation-script": {
-      "type": "ci_failing",
       "repo": "pms-test-automation-script",
-      "level": "warning",
-      "first_seen": "2026-11-18T08:36:08.864103+00:00",
-      "last_seen": "2026-12-04T02:02:15.141792+00:00",
       "message_en": "Failing CI: 9/15 recent runs failed in pms-test-automation-script",
-      "message_zh": "CI 失敗：pms-test-automation-script 近期 15 次執行中 9 次失敗"
+      "resolved_at": "2026-12-05T05:14:31.491455+00:00",
+      "duration_days": 16
     },
     "ci_failing:spec-g-code": {
-      "type": "ci_failing",
       "repo": "spec-g-code",
-      "level": "warning",
-      "first_seen": "2026-11-25T09:53:55.607269+00:00",
-      "last_seen": "2026-12-04T02:02:15.141792+00:00",
       "message_en": "Failing CI: 2/9 recent runs failed in spec-g-code",
-      "message_zh": "CI 失敗：spec-g-code 近期 9 次執行中 2 次失敗"
+      "resolved_at": "2026-12-05T05:14:31.491455+00:00",
+      "duration_days": 9
     },
     "ci_failing:TEXT-Message": {
-      "type": "ci_failing",
       "repo": "TEXT-Message",
-      "level": "warning",
-      "first_seen": "2026-11-25T09:53:55.607269+00:00",
-      "last_seen": "2026-12-04T02:02:15.141792+00:00",
       "message_en": "Failing CI: 7/15 recent runs failed in TEXT-Message",
-      "message_zh": "CI 失敗：TEXT-Message 近期 15 次執行中 7 次失敗"
+      "resolved_at": "2026-12-05T05:14:31.491455+00:00",
+      "duration_days": 9
     },
     "ci_failing:spiritual-g-code": {
-      "type": "ci_failing",
       "repo": "spiritual-g-code",
-      "level": "warning",
-      "first_seen": "2026-11-27T09:43:05.107464+00:00",
-      "last_seen": "2026-12-04T02:02:15.141792+00:00",
       "message_en": "Failing CI: 2/15 recent runs failed in spiritual-g-code",
-      "message_zh": "CI 失敗：spiritual-g-code 近期 15 次執行中 2 次失敗"
+      "resolved_at": "2026-12-05T05:14:31.491455+00:00",
+      "duration_days": 7
     },
     "ci_failing:sanctuary-g-code": {
-      "type": "ci_failing",
       "repo": "sanctuary-g-code",
-      "level": "warning",
-      "first_seen": "2026-11-30T09:54:57.810704+00:00",
-      "last_seen": "2026-12-04T02:02:15.141792+00:00",
       "message_en": "Failing CI: 2/15 recent runs failed in sanctuary-g-code",
-      "message_zh": "CI 失敗：sanctuary-g-code 近期 15 次執行中 2 次失敗"
+      "resolved_at": "2026-12-05T05:14:31.491455+00:00",
+      "duration_days": 4
     },
     "ci_failing:specimen-g-code": {
-      "type": "ci_failing",
       "repo": "specimen-g-code",
-      "level": "warning",
-      "first_seen": "2026-11-30T09:54:57.810704+00:00",
-      "last_seen": "2026-12-04T02:02:15.141792+00:00",
       "message_en": "Failing CI: 6/15 recent runs failed in specimen-g-code",
-      "message_zh": "CI 失敗：specimen-g-code 近期 15 次執行中 6 次失敗"
-    }
-  },
-  "recently_resolved": {
+      "resolved_at": "2026-12-05T05:14:31.491455+00:00",
+      "duration_days": 4
+    },
+    "ci_failing:Integration-Signal-Analysis": {
+      "repo": "Integration-Signal-Analysis",
+      "message_en": "Failing CI: 2/15 recent runs failed in Integration-Signal-Analysis",
+      "resolved_at": "2026-12-02T22:47:49.940572+00:00",
+      "duration_days": 2
+    },
+    "high_issues:panopticon-g-code": {
+      "repo": "panopticon-g-code",
+      "message_en": "High open issues: 12 in panopticon-g-code",
+      "resolved_at": "2026-11-30T09:54:57.810704+00:00",
+      "duration_days": 12
+    },
     "stale:physiological-g-code": {
       "repo": "physiological-g-code",
       "message_en": "Stale repo: physiological-g-code — no push in 81 days",
@@ -67,43 +60,7 @@
       "message_en": "Stale repo: psychological-g-code — no push in 81 days",
       "resolved_at": "2026-11-25T09:53:55.607269+00:00",
       "duration_days": 7
-    },
-    "stale:skill-g-code": {
-      "repo": "skill-g-code",
-      "message_en": "Stale repo: skill-g-code — no push in 81 days",
-      "resolved_at": "2026-11-25T09:53:55.607269+00:00",
-      "duration_days": 7
-    },
-    "stale:spec-g-code": {
-      "repo": "spec-g-code",
-      "message_en": "Stale repo: spec-g-code — no push in 81 days",
-      "resolved_at": "2026-11-25T09:53:55.607269+00:00",
-      "duration_days": 7
-    },
-    "stale:spiritual-g-code": {
-      "repo": "spiritual-g-code",
-      "message_en": "Stale repo: spiritual-g-code — no push in 81 days",
-      "resolved_at": "2026-11-25T09:53:55.607269+00:00",
-      "duration_days": 7
-    },
-    "stale:sync-g-code": {
-      "repo": "sync-g-code",
-      "message_en": "Stale repo: sync-g-code — no push in 49 days",
-      "resolved_at": "2026-11-25T09:53:55.607269+00:00",
-      "duration_days": 7
-    },
-    "high_issues:panopticon-g-code": {
-      "repo": "panopticon-g-code",
-      "message_en": "High open issues: 12 in panopticon-g-code",
-      "resolved_at": "2026-11-30T09:54:57.810704+00:00",
-      "duration_days": 12
-    },
-    "ci_failing:Integration-Signal-Analysis": {
-      "repo": "Integration-Signal-Analysis",
-      "message_en": "Failing CI: 2/15 recent runs failed in Integration-Signal-Analysis",
-      "resolved_at": "2026-12-02T22:47:49.940572+00:00",
-      "duration_days": 2
     }
   },
-  "updated": "2026-12-04T02:02:15.141815+00:00"
+  "updated": "2026-12-05T05:14:31.491499+00:00"
 }
