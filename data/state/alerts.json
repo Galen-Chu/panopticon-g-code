@@ -1,5 +1,17 @@
 {
-  "anomalies": {},
+  "anomalies": {
+    "ci_failing:sync-g-code": {
+      "type": "ci_failing",
+      "repo": "sync-g-code",
+      "first_seen": "2026-12-10T15:26:19.304729+00:00",
+      "seen_count": 1,
+      "level": "warning",
+      "last_seen": "2026-12-10T15:26:19.304729+00:00",
+      "message_en": "Failing CI in sync-g-code: latest run failed — Daily Spiritual Navigator",
+      "message_zh": "CI 失敗：sync-g-code 最新一次執行失敗 — Daily Spiritual Navigator",
+      "detail": "[Daily Spiritual Navigator](https://github.com/Galen-Chu/sync-g-code/actions/runs/48569372698)"
+    }
+  },
   "recently_resolved": {
     "ci_failing:pms-test-automation-script": {
       "repo": "pms-test-automation-script",
@@ -62,5 +74,5 @@
       "duration_days": 7
     }
   },
-  "updated": "2026-12-09T12:52:46.532182+00:00"
+  "updated": "2026-12-10T15:26:19.304763+00:00"
 }
