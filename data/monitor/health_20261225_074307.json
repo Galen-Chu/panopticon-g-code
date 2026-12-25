@@ -1,0 +1,169 @@
+{
+  "timestamp": "2026-12-25T07:43:07.905218+00:00",
+  "total_repos": 10,
+  "healthy": 10,
+  "issues": 0,
+  "ci_failing": 0,
+  "repos": [
+    {
+      "repo": "spiritual-g-code",
+      "status": "healthy",
+      "stars": 1,
+      "open_issues": 0,
+      "last_push": "2026-12-24T01:35:32Z",
+      "default_branch": "main",
+      "size_kb": 1041,
+      "ci": {
+        "repo": "spiritual-g-code",
+        "status": "ok",
+        "branch": "main",
+        "checked_workflows": 3,
+        "failing_workflows": []
+      }
+    },
+    {
+      "repo": "sync-g-code",
+      "status": "healthy",
+      "stars": 1,
+      "open_issues": 0,
+      "last_push": "2026-12-24T07:29:47Z",
+      "default_branch": "main",
+      "size_kb": 102,
+      "ci": {
+        "repo": "sync-g-code",
+        "status": "ok",
+        "branch": "main",
+        "checked_workflows": 1,
+        "failing_workflows": []
+      }
+    },
+    {
+      "repo": "psychological-g-code",
+      "status": "healthy",
+      "stars": 1,
+      "open_issues": 0,
+      "last_push": "2026-12-24T01:36:05Z",
+      "default_branch": "main",
+      "size_kb": 101,
+      "ci": {
+        "repo": "psychological-g-code",
+        "status": "ok",
+        "branch": "main",
+        "checked_workflows": 1,
+        "failing_workflows": []
+      }
+    },
+    {
+      "repo": "physiological-g-code",
+      "status": "healthy",
+      "stars": 2,
+      "open_issues": 0,
+      "last_push": "2026-12-24T01:36:36Z",
+      "default_branch": "main",
+      "size_kb": 208,
+      "ci": {
+        "repo": "physiological-g-code",
+        "status": "ok",
+        "branch": "main",
+        "checked_workflows": 1,
+        "failing_workflows": []
+      }
+    },
+    {
+      "repo": "program-g-code",
+      "status": "healthy",
+      "stars": 1,
+      "open_issues": 0,
+      "last_push": "2026-12-24T01:33:32Z",
+      "default_branch": "main",
+      "size_kb": 323,
+      "ci": {
+        "repo": "program-g-code",
+        "status": "ok",
+        "branch": "main",
+        "checked_workflows": 3,
+        "failing_workflows": []
+      }
+    },
+    {
+      "repo": "skill-g-code",
+      "status": "healthy",
+      "stars": 1,
+      "open_issues": 0,
+      "last_push": "2026-12-24T01:32:33Z",
+      "default_branch": "main",
+      "size_kb": 55,
+      "ci": {
+        "repo": "skill-g-code",
+        "status": "ok",
+        "branch": "main",
+        "checked_workflows": 1,
+        "failing_workflows": []
+      }
+    },
+    {
+      "repo": "spec-g-code",
+      "status": "healthy",
+      "stars": 2,
+      "open_issues": 0,
+      "last_push": "2026-12-24T01:33:01Z",
+      "default_branch": "main",
+      "size_kb": 45,
+      "ci": {
+        "repo": "spec-g-code",
+        "status": "ok",
+        "branch": "main",
+        "checked_workflows": 1,
+        "failing_workflows": []
+      }
+    },
+    {
+      "repo": "sanctuary-g-code",
+      "status": "healthy",
+      "stars": 1,
+      "open_issues": 0,
+      "last_push": "2026-12-24T01:34:59Z",
+      "default_branch": "main",
+      "size_kb": 178,
+      "ci": {
+        "repo": "sanctuary-g-code",
+        "status": "ok",
+        "branch": "main",
+        "checked_workflows": 1,
+        "failing_workflows": []
+      }
+    },
+    {
+      "repo": "specimen-g-code",
+      "status": "healthy",
+      "stars": 1,
+      "open_issues": 0,
+      "last_push": "2026-12-24T01:34:28Z",
+      "default_branch": "main",
+      "size_kb": 662,
+      "ci": {
+        "repo": "specimen-g-code",
+        "status": "ok",
+        "branch": "main",
+        "checked_workflows": 1,
+        "failing_workflows": []
+      }
+    },
+    {
+      "repo": "panopticon-g-code",
+      "status": "healthy",
+      "stars": 1,
+      "open_issues": 0,
+      "last_push": "2026-12-24T07:29:00Z",
+      "default_branch": "main",
+      "size_kb": 178,
+      "ci": {
+        "repo": "panopticon-g-code",
+        "status": "ok",
+        "branch": "main",
+        "checked_workflows": 2,
+        "failing_workflows": []
+      }
+    }
+  ]
+}
