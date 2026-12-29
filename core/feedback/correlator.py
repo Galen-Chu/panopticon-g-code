@@ -65,16 +65,20 @@ class CorrelationEngine:
 
         return result
 
+    @staticmethod
+    def _report_has_issues(report: dict) -> bool:
+        """Return True when any repo has accessibility errors OR failing CI workflows."""
+        return (report.get("issues", 0) or 0) > 0 or (report.get("ci_failing", 0) or 0) > 0
+
     def _correlate_emotions_with_health(self, journal: list, health: list) -> dict:
         """Find which emotions appear more on healthy vs issue days."""
         from inner.patterns.analyzer import EMOTION_KEYWORDS, count_keyword_hits
 
-        # Build day -> healthy/issues map
+        # Build day -> healthy/issues map (any repo error or failing CI counts as issues)
         day_health = {}
         for report in health:
             day = report.get("timestamp", "")[:10]
-            issues = report.get("issues", 0)
-            day_health[day] = "healthy" if issues == 0 else "issues"
+            day_health[day] = "issues" if self._report_has_issues(report) else "healthy"
 
         emotion_on_healthy = {}
         emotion_on_issues = {}
@@ -108,8 +112,7 @@ class CorrelationEngine:
         day_health = {}
         for report in health:
             day = report.get("timestamp", "")[:10]
-            issues = report.get("issues", 0)
-            day_health[day] = "healthy" if issues == 0 else "issues"
+            day_health[day] = "issues" if self._report_has_issues(report) else "healthy"
 
         behavior_on_healthy = {}
         behavior_on_issues = {}
@@ -144,10 +147,10 @@ class CorrelationEngine:
 
         for report in health:
             day = report.get("timestamp", "")[:10]
-            if report.get("issues", 0) == 0:
-                healthy_days.add(day)
-            else:
+            if self._report_has_issues(report):
                 issue_days.add(day)
+            else:
+                healthy_days.add(day)
 
         reflections_on_healthy = len(journal_days & healthy_days)
         reflections_on_issues = len(journal_days & issue_days)
