@@ -106,3 +106,30 @@ class TestCorrelationEngine:
             assert "zh" in rec
             assert len(rec["en"]) > 10
             assert len(rec["zh"]) > 5
+
+    def test_ci_failing_counts_as_issue_day(self, tmp_path):
+        """Days with ci_failing > 0 must count as issue days even when repo issues == 0."""
+        journal_dir = tmp_path / "journal"
+        journal_dir.mkdir()
+        monitor_dir = tmp_path / "monitor"
+        monitor_dir.mkdir()
+
+        d_ok = (date.today() - timedelta(days=2)).isoformat()
+        d_ci = (date.today() - timedelta(days=1)).isoformat()
+        (journal_dir / f"{d_ok}.json").write_text(
+            json.dumps({"date": d_ok, "entry": "Happy calm work day"}), encoding="utf-8"
+        )
+        (journal_dir / f"{d_ci}.json").write_text(
+            json.dumps({"date": d_ci, "entry": "Anxious about failing pipeline"}), encoding="utf-8"
+        )
+        for report in [
+            {"timestamp": f"{d_ok}T01:00:00", "healthy": 10, "issues": 0, "ci_failing": 0, "repos": []},
+            {"timestamp": f"{d_ci}T01:00:00", "healthy": 10, "issues": 0, "ci_failing": 1, "repos": []},
+        ]:
+            stamp = report["timestamp"].replace("-", "").replace(":", "")
+            (monitor_dir / f"health_{stamp}.json").write_text(json.dumps(report), encoding="utf-8")
+
+        result = CorrelationEngine(data_dir=tmp_path).full_analysis(days=30)
+        assert result["timing_correlation"]["reflections_on_issue_days"] == 1
+        assert result["timing_correlation"]["coverage_issues"] == 100.0
+        assert result["emotion_correlation"]["emotions_on_issue_days"].get("anxiety", 0) >= 1
