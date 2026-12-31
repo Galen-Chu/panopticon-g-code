@@ -268,17 +268,28 @@ def check_all_repos() -> list:
     return results
 
 
+HEALTH_SCHEMA_VERSION = 2
+
+
+def _is_repo_healthy(result: dict) -> bool:
+    """A repo counts as healthy only when reachable AND its CI is not failing."""
+    return result.get("status") == "healthy" and result.get("ci", {}).get("status") != "failing"
+
+
 def save_report(results: list) -> Path:
     """Save the health report to the data directory."""
     MONITOR_DIR.mkdir(parents=True, exist_ok=True)
     now = _utcnow()
     filepath = MONITOR_DIR / f"health_{now.strftime('%Y%m%d_%H%M%S')}.json"
 
+    healthy_count = sum(1 for r in results if _is_repo_healthy(r))
     report = {
+        "schema_version": HEALTH_SCHEMA_VERSION,
         "timestamp": now.isoformat(),
         "total_repos": len(results),
-        "healthy": sum(1 for r in results if r["status"] == "healthy"),
-        "issues": sum(1 for r in results if r["status"] != "healthy"),
+        "healthy": healthy_count,
+        "issues": len(results) - healthy_count,
+        "repo_errors": sum(1 for r in results if r.get("status") != "healthy"),
         "ci_failing": sum(1 for r in results if r.get("ci", {}).get("status") == "failing"),
         "repos": results,
     }
@@ -315,7 +326,7 @@ def main():
     else:
         results = check_all_repos()
 
-    healthy = sum(1 for r in results if r["status"] == "healthy")
+    healthy = sum(1 for r in results if _is_repo_healthy(r))
     ci_failing = sum(1 for r in results if r.get("ci", {}).get("status") == "failing")
     print(
         f"\n  Ecosystem health: {healthy}/{len(results)} repos healthy"

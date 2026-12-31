@@ -36,17 +36,19 @@ correlations）**永遠不進 public repo**。Outer 軸資料（生態健康）�
 ### 2.1 Health report · 健康報告 (`health_YYYYMMDD_HHMMSS.json`)
 
 ```json
-{ "timestamp": "...", "total_repos": 10, "healthy": 10, "issues": 0,
-  "ci_failing": 2, "repos": [ { "repo": "...", "status": "healthy",
-  "stars": 0, "open_issues": 0, "last_push": "...", "default_branch": "main",
-  "size_kb": 0, "ci": { "status": "ok|failing|unavailable", "branch": "main",
+{ "schema_version": 2, "timestamp": "...", "total_repos": 10, "healthy": 8,
+  "issues": 2, "repo_errors": 0, "ci_failing": 2, "repos": [ { "repo": "...",
+  "status": "healthy", "stars": 0, "open_issues": 0, "last_push": "...",
+  "default_branch": "main", "size_kb": 0, "ci": {
+  "status": "ok|failing|unavailable", "branch": "main",
   "checked_workflows": 2, "failing_workflows": [ { "workflow": "...",
   "conclusion": "failure", "created_at": "...", "url": "..." } ] } } ] }
 ```
 
+- `schema_version: 2`（2026-12-31 起明確升版）：`healthy` 代表可存取**且** CI 未失敗之儲存庫數；`issues`（`= total_repos - healthy`）同時涵蓋存取失敗（`repo_errors`）與 CI 失敗（`ci_failing`），避免出現 `healthy == total_repos, issues: 0` 卻 `ci_failing > 0` 的語義矛盾。
 - `open_issues`: human issues only (PRs and `panopticon-*` labeled issues
   excluded); `null` when the count failed. Reports before 2026-12-04 hold
-  the raw `open_issues_count` and the old `checked_runs`/`failed_runs` CI shape.
+  the legacy v1 shape (`open_issues_count`, `checked_runs`/`failed_runs`, no `schema_version`).
 - `ci.failing_workflows`: workflows whose latest decisive (success/failure)
   default-branch run from push/schedule/workflow_dispatch failed.
 

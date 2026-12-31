@@ -240,3 +240,28 @@ class TestCountOpenIssues:
     def test_unknown_on_api_error(self, mock_requests):
         mock_requests.get.return_value = _resp(404)
         assert count_open_issues("test-repo") is None
+
+
+class TestSaveReportSemantics:
+    def test_ci_failing_reduces_healthy_and_increments_issues(self, tmp_path, monkeypatch):
+        import json
+
+        from outer.monitor import checker
+
+        monkeypatch.setattr(checker, "MONITOR_DIR", tmp_path)
+        results = [
+            {"repo": "ok-g-code", "status": "healthy", "ci": {"status": "ok"}},
+            {"repo": "ci-red-g-code", "status": "healthy", "ci": {"status": "failing"}},
+            {"repo": "err-g-code", "status": "error", "code": 500},
+            {"repo": "unavail-g-code", "status": "healthy", "ci": {"status": "unavailable"}},
+        ]
+        path = checker.save_report(results)
+        data = json.loads(path.read_text(encoding="utf-8"))
+
+        assert data["schema_version"] == 2
+        assert data["total_repos"] == 4
+        assert data["healthy"] == 2  # ok-g-code + unavail-g-code (degrade open)
+        assert data["issues"] == 2  # ci-red-g-code + err-g-code
+        assert data["healthy"] + data["issues"] == data["total_repos"]
+        assert data["repo_errors"] == 1
+        assert data["ci_failing"] == 1
